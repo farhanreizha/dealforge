@@ -58,7 +58,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg font-bold text-ink min-[1240px]:-ml-[46px]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg font-bold text-ink min-[1240px]:-ml-11.5"
           >
             <span
               aria-hidden="true"
@@ -313,7 +313,7 @@ export default function HomePage() {
 
       <footer className="border-t border-border bg-surface-elevated">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:items-center sm:px-6">
-          <div className="flex items-center gap-2.5 min-[1240px]:-ml-[42px]">
+          <div className="flex items-center gap-2.5 min-[1240px]:-ml-10.5">
             <span
               aria-hidden="true"
               className="flex h-8 w-8 items-center justify-center rounded-lg bg-band-ink font-display text-xs font-bold text-band-ink-foreground"
