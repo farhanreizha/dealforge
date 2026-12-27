@@ -61,7 +61,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 rounded-lg font-bold text-ink"
+            className="inline-flex min-h-11 items-center gap-2.5 rounded-lg font-bold text-ink min-[1240px]:-ml-[46px]"
           >
             <span
               aria-hidden="true"
