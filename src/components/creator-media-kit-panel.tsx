@@ -298,47 +298,47 @@ export function CreatorMediaKitPanel({ creatorName, profile }: Props) {
             </div>
           </div>
 
-          <div className="w-full space-y-2.5 lg:w-auto lg:min-w-[320px]">
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-band-ink-border bg-band-ink-surface px-3 py-3 text-center">
-                <Users
-                  aria-hidden="true"
-                  className="mx-auto h-4 w-4 text-band-ink-muted"
-                />
-                <p className="mt-1 font-mono text-base font-bold tabular-nums text-band-ink-foreground sm:text-lg">
+          <div className="w-full space-y-3 lg:w-auto lg:min-w-[320px] lg:border-l lg:border-band-ink-border lg:pl-6">
+            <dl className="grid grid-cols-3 divide-x divide-band-ink-border border-y border-band-ink-border py-3 lg:border-y-0 lg:py-0">
+              <div className="px-3 text-center first:pl-0 last:pr-0">
+                <dt className="flex items-center justify-center gap-1 text-xs text-band-ink-muted">
+                  <Users aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                  <span>Subscribers</span>
+                </dt>
+                <dd className="mt-1 font-mono text-base font-bold tabular-nums text-band-ink-foreground sm:text-lg">
                   {formatCompactNumber(profile?.subscriberCount ?? 0)}
-                </p>
-                <p className="text-xs text-band-ink-muted">Subscribers</p>
+                </dd>
               </div>
-              <div className="rounded-xl border border-band-ink-border bg-band-ink-surface px-3 py-3 text-center">
-                <TrendingUp
-                  aria-hidden="true"
-                  className="mx-auto h-4 w-4 text-band-ink-muted"
-                />
-                <p className="mt-1 font-mono text-base font-bold tabular-nums text-band-ink-foreground sm:text-lg">
+              <div className="px-3 text-center first:pl-0 last:pr-0">
+                <dt className="flex items-center justify-center gap-1 text-xs text-band-ink-muted">
+                  <TrendingUp
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
+                  <span>Avg Views</span>
+                </dt>
+                <dd className="mt-1 font-mono text-base font-bold tabular-nums text-band-ink-foreground sm:text-lg">
                   {formatCompactNumber(profile?.avgViews ?? 0)}
-                </p>
-                <p className="text-xs text-band-ink-muted">Avg Views</p>
+                </dd>
               </div>
-              <div className="rounded-xl border border-band-ink-border bg-band-ink-surface px-3 py-3 text-center">
-                <Sparkles
-                  aria-hidden="true"
-                  className="mx-auto h-4 w-4 text-band-ink-muted"
-                />
-                <p className="mt-1 font-mono text-base font-bold tabular-nums text-band-ink-foreground sm:text-lg">
+              <div className="px-3 text-center first:pl-0 last:pr-0">
+                <dt className="flex items-center justify-center gap-1 text-xs text-band-ink-muted">
+                  <Sparkles
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 shrink-0"
+                  />
+                  <span>Engagement</span>
+                </dt>
+                <dd className="mt-1 font-mono text-base font-bold tabular-nums text-band-ink-foreground sm:text-lg">
                   {profile?.engagementRate ?? 0}%
-                </p>
-                <p className="text-xs text-band-ink-muted">Engagement</p>
+                </dd>
               </div>
-            </div>
+            </dl>
 
             {rateEntries.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 lg:justify-end">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-band-ink-border pt-2.5 text-xs text-band-ink-muted lg:justify-end">
                 {rateEntries.map(([key, amount]) => (
-                  <span
-                    key={key}
-                    className="rounded-lg border border-band-ink-border bg-band-ink-surface px-2.5 py-1 text-xs text-band-ink-muted"
-                  >
+                  <span key={key}>
                     {formatRateCardLabel(key)}:{" "}
                     <span className="font-mono font-medium tabular-nums text-band-ink-foreground">
                       {formatIDR(amount)}

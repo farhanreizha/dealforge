@@ -201,7 +201,7 @@ export function CreatorDealsList({ deals }: Props) {
                       <p className="font-mono text-xs tabular-nums text-ink-muted">
                         {deal.code}
                       </p>
-                      <h3 className="mt-1 font-display text-base font-bold text-ink transition group-hover:text-accent">
+                      <h3 className="mt-1 font-display text-base font-bold text-balance text-ink transition group-hover:text-accent">
                         {deal.title}
                       </h3>
                       <p className="mt-0.5 text-xs text-ink-muted">
@@ -240,7 +240,7 @@ export function CreatorDealsList({ deals }: Props) {
                     </p>
                   )}
 
-                  <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-ink-secondary">
+                  <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-pretty text-ink-secondary">
                     {deal.pitchSummary ||
                       "Private draft pitch — open the Deal Room to complete and submit."}
                   </p>

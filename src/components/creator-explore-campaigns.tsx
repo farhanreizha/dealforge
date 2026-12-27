@@ -293,10 +293,10 @@ export function CreatorExploreCampaigns({
                     </span>
                     <CampaignStatusBadge status={cmp.status} />
                   </div>
-                  <h3 className="mt-1.5 font-display text-base font-bold text-ink">
+                  <h3 className="mt-1.5 font-display text-base font-bold text-balance text-ink">
                     {cmp.title}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                  <p className="mt-2 text-xs leading-relaxed text-pretty text-ink-secondary">
                     {cmp.brief}
                   </p>
                 </div>
