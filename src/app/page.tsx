@@ -149,112 +149,118 @@ export default function HomePage() {
 
             <aside
               aria-label="Seeded Deal Room specimen"
-              className="rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6"
+              className="overflow-hidden rounded-2xl border border-border bg-surface-elevated"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
-                <div>
-                  <p className="font-mono text-xs font-semibold text-ink-muted">
-                    SEEDED DEMO RECORD · DF-2026-0001
-                  </p>
-                  <h2 className="mt-1 text-base font-bold text-ink">
-                    Deep Work Routine + Cold Brew Integration
-                  </h2>
-                  <p className="text-xs text-ink-muted">
-                    KopiKinetik Indonesia × Raka Pratama (@rakatechstudio)
-                  </p>
+              <div className="divide-y divide-border px-5 sm:px-6">
+                <div className="flex flex-wrap items-start justify-between gap-2 py-5">
+                  <div>
+                    <p className="font-mono text-xs font-semibold text-ink-muted">
+                      SEEDED DEMO RECORD · DF-2026-0001
+                    </p>
+                    <h2 className="mt-1 text-base font-bold text-ink">
+                      Deep Work Routine + Cold Brew Integration
+                    </h2>
+                    <p className="text-xs text-ink-muted">
+                      KopiKinetik Indonesia × Raka Pratama (@rakatechstudio)
+                    </p>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <span className="inline-flex items-center rounded-full border border-verified-border bg-verified-soft px-2.5 py-0.5 text-xs font-semibold text-verified">
+                      Active Deal
+                    </span>
+                    <p className="mt-1.5 font-mono text-sm font-bold tabular-nums text-ink">
+                      {formatIDR(sampleDealGross)}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-left sm:text-right">
-                  <span className="inline-flex items-center rounded-full border border-verified-border bg-verified-soft px-2.5 py-0.5 text-xs font-semibold text-verified">
-                    Active Deal
-                  </span>
-                  <p className="mt-1.5 font-mono text-sm font-bold tabular-nums text-ink">
-                    {formatIDR(sampleDealGross)}
-                  </p>
-                </div>
-              </div>
 
-              <div className="mt-4 space-y-4">
-                <div className="rounded-xl border border-border bg-surface p-3.5">
+                <div className="py-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-ink">
                       Immutable Media Kit Snapshot
                     </span>
-                    <span className="font-mono text-[11px] text-ink-muted">
+                    <span className="font-mono text-xs text-ink-muted">
                       Captured at pitch
                     </span>
                   </div>
-                  <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
+                  <dl className="mt-3 grid grid-cols-3 gap-3 text-xs">
                     <div>
-                      <p className="text-ink-muted">Subscribers</p>
-                      <p className="font-mono font-semibold tabular-nums text-ink">184.5K</p>
+                      <dt className="text-ink-muted">Subscribers</dt>
+                      <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-ink">
+                        184.5K
+                      </dd>
                     </div>
                     <div>
-                      <p className="text-ink-muted">Avg. Views</p>
-                      <p className="font-mono font-semibold tabular-nums text-ink">42.8K</p>
+                      <dt className="text-ink-muted">Avg. Views</dt>
+                      <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-ink">
+                        42.8K
+                      </dd>
                     </div>
                     <div>
-                      <p className="text-ink-muted">Engagement</p>
-                      <p className="font-mono font-semibold tabular-nums text-ink">6.4%</p>
+                      <dt className="text-ink-muted">Engagement</dt>
+                      <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-ink">
+                        6.4%
+                      </dd>
                     </div>
-                  </div>
+                  </dl>
                 </div>
 
-                <div className="rounded-xl border border-border bg-surface p-3.5">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-ink">
                       Timestamped Deliverable Revisions
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning">
-                      <Clock aria-hidden="true" className="h-3 w-3" />
+                    <span className="inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">
+                      <Clock aria-hidden="true" className="h-3.5 w-3.5" />
                       1 Open · 1 Resolved
                     </span>
                   </div>
-                  <ul className="mt-2.5 space-y-2 text-xs">
-                    <li className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-elevated p-2.5">
-                      <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
+                  <ul className="mt-3 divide-y divide-border/70 text-xs">
+                    <li className="flex items-start gap-2.5 py-2.5 first:pt-0">
+                      <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
                         01:18
                       </span>
-                      <span className="text-ink-secondary">
+                      <span className="max-w-[54ch] leading-relaxed text-ink-secondary">
                         Lift exposure on the Cold Brew bottle label or hold the shot 2 seconds
                         longer.
                       </span>
                     </li>
-                    <li className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-elevated p-2.5">
-                      <span className="shrink-0 rounded bg-verified-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-verified">
+                    <li className="flex items-start gap-2.5 py-2.5 last:pb-0">
+                      <span className="shrink-0 rounded bg-verified-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-verified">
                         02:05
                       </span>
-                      <span className="flex-1 text-ink-muted line-through">
+                      <span className="max-w-[54ch] flex-1 leading-relaxed text-ink-muted line-through">
                         Add KINETIK20 promo code lower-third overlay when mentioning the
                         discount.
                       </span>
                       <CheckCircle2
                         aria-hidden="true"
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-verified"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-verified"
                       />
                     </li>
                   </ul>
                 </div>
+              </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-verified-border bg-verified-soft px-3.5 py-3 text-xs">
-                  <div className="flex items-center gap-2">
-                    <FileCheck2 aria-hidden="true" className="h-4 w-4 shrink-0 text-verified" />
-                    <div>
-                      <p className="font-semibold text-ink">
-                        MoU Issued · <span className="font-mono">MOU/DF/2026/0001</span>
-                      </p>
-                      <p className="font-mono text-[11px] text-ink-secondary">
-                        Verify hash: {DEMO_VERIFY_HASH}
-                      </p>
-                    </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-verified-border bg-verified-soft px-5 py-3.5 text-xs sm:px-6">
+                <div className="flex items-center gap-2.5">
+                  <FileCheck2 aria-hidden="true" className="h-4 w-4 shrink-0 text-verified" />
+                  <div>
+                    <p className="font-semibold text-ink">
+                      MoU Issued · <span className="font-mono">MOU/DF/2026/0001</span>
+                    </p>
+                    <p className="font-mono text-xs text-ink-secondary">
+                      Verify hash: {DEMO_VERIFY_HASH}
+                    </p>
                   </div>
-                  <Link
-                    href={DEMO_VERIFY_PATH}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-surface-elevated px-3.5 py-2 font-semibold text-verified ring-1 ring-verified-border transition-colors hover:bg-surface"
-                  >
-                    <span>Verify</span>
-                    <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                  </Link>
                 </div>
+                <Link
+                  href={DEMO_VERIFY_PATH}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-surface-elevated px-3.5 py-2 font-semibold text-verified ring-1 ring-verified-border transition-colors hover:bg-surface"
+                >
+                  <span>Verify</span>
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                </Link>
               </div>
             </aside>
           </div>
@@ -272,7 +278,7 @@ export default function HomePage() {
               >
                 Four roles, one enforced state machine
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
+              <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-ink-secondary sm:text-base">
                 Every status transition is validated server-side against role permissions and
                 recorded in the deal activity log. Finance cannot release funds until every
                 deliverable passes live verification.
@@ -296,7 +302,9 @@ export default function HomePage() {
                       {stage.transition}
                     </span>
                   </div>
-                  <p className="text-sm leading-relaxed text-ink-secondary">{stage.action}</p>
+                  <p className="max-w-[62ch] text-sm leading-relaxed text-ink-secondary">
+                    {stage.action}
+                  </p>
                 </li>
               ))}
             </ol>
@@ -318,29 +326,29 @@ export default function HomePage() {
                   Milestone-gated IDR payout & QR proof
                 </h2>
               </div>
-              <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+              <p className="mt-3 max-w-[58ch] text-sm leading-relaxed text-ink-secondary">
                 Once all deliverables reach <code className="font-mono text-ink">live_verified</code>,
                 the deal automatically enters the Finance queue with PPh 2.5% withholding
                 calculated. Every generated MoU and Invoice PDF embeds a QR code pointing to its
                 public verification record.
               </p>
 
-              <dl className="mt-6 space-y-2.5 rounded-xl border border-border bg-surface p-4 text-sm">
-                <div className="flex items-center justify-between">
+              <dl className="mt-6 divide-y divide-border border-t border-border text-sm">
+                <div className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-ink-muted">Seeded Ready-for-Finance Deal (DF-2026-0002)</dt>
-                  <dd className="font-mono font-semibold tabular-nums text-ink">
+                  <dd className="shrink-0 font-mono font-semibold tabular-nums text-ink">
                     {formatIDR(samplePayoutGross)}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-ink-muted">PPh 2.5% Withholding Tax</dt>
-                  <dd className="font-mono font-medium tabular-nums text-ink-secondary">
+                  <dd className="shrink-0 font-mono font-medium tabular-nums text-ink-secondary">
                     - {formatIDR(samplePayoutTax)}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between border-t border-border pt-2.5">
+                <div className="flex items-center justify-between gap-4 pt-3">
                   <dt className="font-semibold text-ink">Net Creator Payout</dt>
-                  <dd className="font-mono font-bold tabular-nums text-verified">
+                  <dd className="shrink-0 font-mono font-bold tabular-nums text-verified">
                     {formatIDR(samplePayoutNet)}
                   </dd>
                 </div>
@@ -355,7 +363,7 @@ export default function HomePage() {
                     Walk through all 4 roles in one click
                   </h2>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                <p className="mt-3 max-w-[58ch] text-sm leading-relaxed text-ink-secondary">
                   Demo Mode includes four pre-seeded accounts covering Creator, Campaign Manager,
                   Brand Admin, and Finance. Switch perspectives instantly without manual
                   registration—while real JWT sessions, RBAC middleware, and draft privacy rules
