@@ -1,9 +1,11 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ShieldCheck } from "lucide-react";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { DealStatusBadge } from "@/components/status-badge";
 import { VerifyDocumentActions } from "@/components/verify-document-actions";
+import { VerifyShellHeader } from "@/components/verify-shell-header";
 import {
   formatCampaignDisplay,
   formatCreatorDisplay,
@@ -13,13 +15,15 @@ import {
 } from "@/modules/documents/verification";
 import { getDocumentByVerifyHash } from "@/server/services/dashboard-data";
 
+const getVerifiedDocument = cache(getDocumentByVerifyHash);
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ hash: string }>;
 }): Promise<Metadata> {
   const { hash } = await params;
-  const doc = await getDocumentByVerifyHash(hash);
+  const doc = await getVerifiedDocument(hash);
 
   if (!doc) {
     return {
@@ -43,7 +47,7 @@ export default async function PublicDocumentVerifyPage({
   params: Promise<{ hash: string }>;
 }) {
   const { hash } = await params;
-  const doc = await getDocumentByVerifyHash(hash);
+  const doc = await getVerifiedDocument(hash);
 
   if (!doc || !doc.deal) {
     notFound();
@@ -62,49 +66,29 @@ export default async function PublicDocumentVerifyPage({
 
   return (
     <div className="min-h-screen bg-surface text-ink print:bg-white">
-      <a
-        href="#main-content"
-        className="pointer-events-none fixed left-4 top-4 z-50 -translate-y-24 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground opacity-0 transition-transform focus:pointer-events-auto focus:translate-y-0 focus:opacity-100 print:hidden"
-      >
-        Skip to main content
-      </a>
-
-      <header className="border-b border-border bg-surface/95 print:hidden">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 rounded-lg font-bold text-ink"
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-band-ink font-display text-xs font-bold text-band-ink-foreground"
-            >
-              DF
-            </span>
-            <span className="font-display text-base tracking-tight">
-              DealForge
-            </span>
-          </Link>
-
-          <nav aria-label="Verification navigation">
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to DealForge
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <VerifyShellHeader />
 
       <main
         id="main-content"
         className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:px-0 print:py-0"
       >
+        <div className="mb-4 hidden items-center justify-between border-b border-slate-300 pb-3 print:flex">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-400 font-display text-xs font-bold text-ink">
+              DF
+            </span>
+            <span className="font-display text-sm font-bold text-ink">
+              DealForge Public Verification Receipt
+            </span>
+          </div>
+          <span className="font-mono text-xs tabular-nums text-ink-muted">
+            {doc.docNumber}
+          </span>
+        </div>
+
         <article className="overflow-hidden rounded-2xl border border-border bg-surface-elevated print:rounded-none print:border-slate-300">
           {isRejected ? (
-            <div className="border-b border-warning-border bg-warning-soft px-6 py-5">
+            <div className="border-b border-warning-border bg-warning-soft px-6 py-5 print:border-slate-300 print:bg-white">
               <div className="flex items-start gap-3">
                 <AlertTriangle
                   className="mt-0.5 h-6 w-6 shrink-0 text-warning"
@@ -215,19 +199,19 @@ export default async function PublicDocumentVerifyPage({
                 </div>
                 <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                   <dt className="shrink-0 text-ink-muted">Deal Title</dt>
-                  <dd className="font-medium text-ink sm:text-right">
+                  <dd className="min-w-0 break-words font-medium text-ink sm:text-right">
                     {doc.deal.title}
                   </dd>
                 </div>
                 <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                   <dt className="shrink-0 text-ink-muted">Brand &amp; Campaign</dt>
-                  <dd className="font-medium text-ink sm:text-right">
+                  <dd className="min-w-0 break-words font-medium text-ink sm:text-right">
                     {campaignDisplay}
                   </dd>
                 </div>
                 <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                   <dt className="shrink-0 text-ink-muted">Creator</dt>
-                  <dd className="font-medium text-ink sm:text-right">
+                  <dd className="min-w-0 break-words font-medium text-ink sm:text-right">
                     {creatorDisplay}
                   </dd>
                 </div>
@@ -264,7 +248,7 @@ export default async function PublicDocumentVerifyPage({
                       <dt className="shrink-0 font-medium text-ink">
                         {financials.primaryAmountLabel}
                       </dt>
-                      <dd className="sm:text-right">
+                      <dd className="min-w-0 sm:text-right">
                         <p className="font-mono text-base font-bold tabular-nums text-ink">
                           {financials.primaryFormatted}
                         </p>
@@ -297,7 +281,7 @@ export default async function PublicDocumentVerifyPage({
                     <dt className="shrink-0 font-medium text-ink">
                       {financials.primaryAmountLabel}
                     </dt>
-                    <dd className="sm:text-right">
+                    <dd className="min-w-0 sm:text-right">
                       <p className="font-mono text-base font-bold tabular-nums text-ink">
                         {financials.primaryFormatted}
                       </p>
@@ -326,7 +310,7 @@ export default async function PublicDocumentVerifyPage({
             </section>
           </div>
 
-          <div className="border-t border-border bg-surface-subtle/60 px-6 py-4 text-xs leading-relaxed text-ink-secondary">
+          <div className="border-t border-border bg-surface-subtle/60 px-6 py-4 text-xs leading-relaxed text-ink-secondary print:border-slate-300 print:bg-white">
             <p>
               <strong className="font-semibold text-ink">
                 How to verify your PDF copy:
@@ -343,13 +327,7 @@ export default async function PublicDocumentVerifyPage({
         </article>
 
         <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted print:hidden">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-2 font-medium text-ink-secondary transition-colors hover:text-ink"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to DealForge
-          </Link>
+          <span>DealForge Public Verification Registry</span>
           <Link
             href="/login"
             className="inline-flex min-h-11 items-center rounded-lg px-2 py-2 font-medium text-accent transition-colors hover:text-accent-hover"

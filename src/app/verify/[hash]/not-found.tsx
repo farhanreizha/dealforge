@@ -1,39 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { VerifyShellHeader } from "@/components/verify-shell-header";
 
 export default function VerifyDocumentNotFound() {
   return (
     <div className="min-h-screen bg-surface text-ink">
-      <header className="border-b border-border bg-surface/95">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 rounded-lg font-bold text-ink"
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-band-ink font-display text-xs font-bold text-band-ink-foreground"
-            >
-              DF
-            </span>
-            <span className="font-display text-base tracking-tight">
-              DealForge
-            </span>
-          </Link>
+      <VerifyShellHeader />
 
-          <nav aria-label="Verification navigation">
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-subtle hover:text-ink"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to DealForge
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+      <main id="main-content" className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
         <article className="overflow-hidden rounded-2xl border border-border bg-surface-elevated">
           <div className="border-b border-warning-border bg-warning-soft px-6 py-5">
             <div className="flex items-start gap-3">
