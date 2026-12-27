@@ -341,7 +341,7 @@ export function CreatorExploreCampaigns({
 
       {selectedCampaign && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-band-ink/60 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-band-ink/65 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               requestClose();
@@ -354,19 +354,20 @@ export function CreatorExploreCampaigns({
             aria-modal="true"
             aria-labelledby="pitch-modal-title"
             aria-describedby="pitch-modal-brief"
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-surface-elevated p-5 shadow-xl sm:p-6"
+            className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-surface-elevated shadow-2xl sm:max-h-[90vh] sm:rounded-2xl"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-                  {selectedCampaign.brandName} · {selectedCampaign.category}
-                </p>
+            {/* Modal Header */}
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+              <div className="min-w-0">
                 <h3
                   id="pitch-modal-title"
-                  className="mt-0.5 font-display text-lg font-bold text-ink"
+                  className="font-display text-lg font-bold leading-snug text-balance text-ink"
                 >
-                  Pitch for: {selectedCampaign.title}
+                  Pitch for {selectedCampaign.title}
                 </h3>
+                <p className="mt-0.5 text-xs font-medium text-ink-muted">
+                  {selectedCampaign.brandName} · {selectedCampaign.category}
+                </p>
               </div>
               <button
                 type="button"
@@ -378,245 +379,288 @@ export function CreatorExploreCampaigns({
               </button>
             </div>
 
-            {/* Campaign Brief Reference (eliminates Memory Bridge) */}
-            <div
-              id="pitch-modal-brief"
-              className="mt-3 rounded-xl border border-border bg-surface p-3.5 text-xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-ink">
-                <span>
-                  Period: {formatShortDate(selectedCampaign.startDate)} –{" "}
-                  {formatShortDate(selectedCampaign.endDate)}
-                </span>
-                <span className="font-mono font-semibold tabular-nums">
-                  Campaign Budget: {formatIDR(selectedCampaign.totalBudget)}
-                </span>
-              </div>
-              <p className="mt-1.5 leading-relaxed text-ink-secondary">
-                {selectedCampaign.brief}
-              </p>
-            </div>
-
-            {mediaKit ? (
-              <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft p-3 text-xs text-ink">
-                <p className="font-semibold text-accent">
-                  Immutable Media Kit Snapshot (frozen on Submit):
-                </p>
-                <p className="mt-1 font-mono tabular-nums text-ink-secondary">
-                  {mediaKit.youtubeHandle ?? "@creator"} ·{" "}
-                  {formatCompactNumber(mediaKit.subscriberCount)} subs ·{" "}
-                  {formatCompactNumber(mediaKit.avgViews)} avg views ·{" "}
-                  {mediaKit.engagementRate}% ER
-                </p>
-              </div>
-            ) : (
+            {/* Scrollable Body */}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {/* Full-bleed Reference Band (Campaign Brief + Media Kit Snapshot) */}
               <div
-                role="status"
-                className="mt-3 flex items-start gap-2 rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning"
+                id="pitch-modal-brief"
+                className="border-b border-border bg-surface px-5 py-3.5 text-xs sm:px-6"
               >
-                <AlertTriangle
-                  aria-hidden="true"
-                  className="mt-0.5 h-4 w-4 shrink-0"
-                />
-                <p>
-                  Your Media Kit is empty. Save this pitch as a private draft and complete or sync your Media Kit before submitting so brands see verified audience metrics.
-                </p>
-              </div>
-            )}
-
-            {confirmDiscard && (
-              <div
-                role="alert"
-                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-2.5 text-xs text-warning"
-              >
-                <span className="font-medium">
-                  You have unsaved pitch notes. Save as draft or discard?
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={submitting !== null}
-                    onClick={() => void handleSubmit("draft")}
-                    className="min-h-9 rounded-lg border border-warning-border bg-surface-elevated px-3 py-1 text-xs font-semibold text-ink hover:bg-surface disabled:opacity-50"
-                  >
-                    {submitting === "draft" ? "Saving..." : "Save Draft"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={closeImmediately}
-                    className="min-h-9 rounded-lg bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
-                  >
-                    Discard
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {error && (
-              <div
-                role="alert"
-                className="mt-3 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger"
-              >
-                {error}
-              </div>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void handleSubmit("submitted");
-              }}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                  e.preventDefault();
-                  if (submitting === null) {
-                    void handleSubmit("submitted");
-                  }
-                }
-              }}
-              noValidate
-              className="mt-4 space-y-4"
-            >
-              <div>
-                <label
-                  htmlFor="pitch-title"
-                  className="block text-xs font-medium text-ink-secondary"
-                >
-                  Pitch Title
-                </label>
-                <input
-                  ref={titleInputRef}
-                  id="pitch-title"
-                  required
-                  minLength={3}
-                  maxLength={160}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.title)}
-                  aria-describedby={
-                    fieldErrors.title ? "pitch-title-error" : undefined
-                  }
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 text-sm text-ink focus:border-accent sm:min-h-10"
-                />
-                {fieldErrors.title && (
-                  <p id="pitch-title-error" className="mt-1 text-xs text-danger">
-                    {fieldErrors.title}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="pitch-summary"
-                    className="block text-xs font-medium text-ink-secondary"
-                  >
-                    Content Concept &amp; Pitch Summary
-                  </label>
-                  <span
-                    id="pitch-summary-count"
-                    className={`font-mono text-xs tabular-nums ${
-                      summaryCharCount >= PITCH_MIN_CHARS
-                        ? "text-verified"
-                        : "text-ink-muted"
-                    }`}
-                  >
-                    {summaryCharCount} / {PITCH_MIN_CHARS} min chars to submit
+                <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-ink">
+                  <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                    <Calendar aria-hidden="true" className="h-3.5 w-3.5 text-ink-muted" />
+                    {formatShortDate(selectedCampaign.startDate)} –{" "}
+                    {formatShortDate(selectedCampaign.endDate)}
+                  </span>
+                  <span className="font-mono font-semibold tabular-nums text-ink">
+                    Budget: {formatIDR(selectedCampaign.totalBudget)}
                   </span>
                 </div>
-                <textarea
-                  id="pitch-summary"
-                  rows={4}
-                  maxLength={3000}
-                  placeholder="Outline your video angle, integration placement, expected deliverables, and timeline..."
-                  value={pitchSummary}
-                  onChange={(e) => setPitchSummary(e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.pitchSummary)}
-                  aria-describedby={
-                    fieldErrors.pitchSummary
-                      ? "pitch-summary-count pitch-summary-error"
-                      : "pitch-summary-count"
-                  }
-                  className="mt-1 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 text-sm text-ink focus:border-accent"
-                />
-                {fieldErrors.pitchSummary && (
-                  <p
-                    id="pitch-summary-error"
-                    className="mt-1 text-xs text-danger"
-                  >
-                    {fieldErrors.pitchSummary}
-                  </p>
-                )}
+                <p className="mt-1.5 leading-relaxed text-pretty text-ink-secondary">
+                  {selectedCampaign.brief}
+                </p>
+
+                <div className="mt-3 border-t border-border pt-2.5">
+                  {mediaKit ? (
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <span className="font-semibold text-accent">
+                        Frozen Media Kit Snapshot
+                      </span>
+                      <span className="font-mono tabular-nums text-ink-secondary">
+                        {mediaKit.youtubeHandle ?? "@creator"} ·{" "}
+                        {formatCompactNumber(mediaKit.subscriberCount)} subs ·{" "}
+                        {formatCompactNumber(mediaKit.avgViews)} avg views ·{" "}
+                        {mediaKit.engagementRate}% ER
+                      </span>
+                    </div>
+                  ) : (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2 text-warning"
+                    >
+                      <AlertTriangle
+                        aria-hidden="true"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                      />
+                      <p className="text-pretty">
+                        Your Media Kit is empty. Save as a private draft and complete or sync your Media Kit before submitting so brands see verified metrics.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="pitch-amount"
-                    className="block text-xs font-medium text-ink-secondary"
+              <div className="px-5 py-5 sm:px-6">
+                {confirmDiscard && (
+                  <div
+                    role="alert"
+                    className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-2.5 text-xs text-warning"
                   >
-                    Proposed Deal Value (IDR)
-                  </label>
-                  <span
-                    id="pitch-amount-preview"
-                    className="font-mono text-xs font-semibold tabular-nums text-ink"
-                  >
-                    {formatIDR(numericAmount)}
-                  </span>
-                </div>
-                <input
-                  id="pitch-amount"
-                  type="number"
-                  min={0}
-                  step={500000}
-                  value={agreedAmount}
-                  onChange={(e) => setAgreedAmount(e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.agreedAmount)}
-                  aria-describedby={
-                    fieldErrors.agreedAmount
-                      ? "pitch-amount-preview pitch-amount-error"
-                      : "pitch-amount-preview"
-                  }
-                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 font-mono text-sm tabular-nums text-ink focus:border-accent sm:min-h-10"
-                />
-                {numericAmount < 100_000 && (
-                  <p className="mt-1 text-xs text-ink-muted">
-                    Minimum Rp100.000 required to submit (Rp0 allowed for private drafts).
-                  </p>
-                )}
-                {fieldErrors.agreedAmount && (
-                  <p
-                    id="pitch-amount-error"
-                    className="mt-1 text-xs text-danger"
-                  >
-                    {fieldErrors.agreedAmount}
-                  </p>
-                )}
-
-                {rateCardEntries.length > 0 && (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-ink-muted">
-                      Your rate card:
+                    <span className="font-medium">
+                      You have unsaved pitch notes. Save as draft or discard?
                     </span>
-                    {rateCardEntries.map(([key, amount]) => (
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
-                        key={key}
                         type="button"
-                        onClick={() => setAgreedAmount(String(amount))}
-                        className="min-h-9 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:border-accent hover:text-accent"
+                        onClick={() => setConfirmDiscard(false)}
+                        className="min-h-9 rounded-lg px-2.5 py-1 text-xs font-medium text-ink-secondary hover:bg-surface-elevated hover:text-ink"
                       >
-                        {formatRateCardLabel(key)}:{" "}
-                        <span className="font-mono tabular-nums">
-                          {formatIDR(amount)}
-                        </span>
+                        Keep editing
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        disabled={submitting !== null}
+                        onClick={() => void handleSubmit("draft")}
+                        className="min-h-9 rounded-lg border border-warning-border bg-surface-elevated px-3 py-1 text-xs font-semibold text-ink hover:bg-surface disabled:opacity-50"
+                      >
+                        {submitting === "draft" ? "Saving..." : "Save Draft"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={closeImmediately}
+                        className="min-h-9 rounded-lg bg-danger px-3 py-1 text-xs font-semibold text-white hover:opacity-90"
+                      >
+                        Discard
+                      </button>
+                    </div>
                   </div>
                 )}
-              </div>
 
-              <div className="space-y-2 border-t border-border pt-4">
-                <div className="flex flex-wrap justify-end gap-2">
+                {error && (
+                  <div
+                    role="alert"
+                    className="mb-4 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger"
+                  >
+                    {error}
+                  </div>
+                )}
+
+                <form
+                  id="pitch-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void handleSubmit("submitted");
+                  }}
+                  onKeyDown={(e) => {
+                    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                      e.preventDefault();
+                      if (submitting === null) {
+                        void handleSubmit("submitted");
+                      }
+                    }
+                  }}
+                  noValidate
+                  className="space-y-4"
+                >
+                  <div>
+                    <label
+                      htmlFor="pitch-title"
+                      className="block text-xs font-medium text-ink-secondary"
+                    >
+                      Pitch Title
+                    </label>
+                    <input
+                      ref={titleInputRef}
+                      id="pitch-title"
+                      required
+                      minLength={3}
+                      maxLength={160}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.title)}
+                      aria-describedby={
+                        fieldErrors.title ? "pitch-title-error" : undefined
+                      }
+                      className="mt-1.5 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 text-sm text-ink focus:border-accent sm:min-h-10"
+                    />
+                    {fieldErrors.title && (
+                      <p
+                        id="pitch-title-error"
+                        className="mt-1 text-xs text-danger"
+                      >
+                        {fieldErrors.title}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="pitch-summary"
+                        className="block text-xs font-medium text-ink-secondary"
+                      >
+                        Content Concept &amp; Pitch Summary
+                      </label>
+                      <span
+                        id="pitch-summary-count"
+                        className={`font-mono text-xs tabular-nums ${
+                          summaryCharCount >= PITCH_MIN_CHARS
+                            ? "text-verified"
+                            : "text-ink-muted"
+                        }`}
+                      >
+                        {summaryCharCount} / {PITCH_MIN_CHARS} min chars
+                      </span>
+                    </div>
+                    <textarea
+                      id="pitch-summary"
+                      rows={4}
+                      maxLength={3000}
+                      placeholder="Outline your video angle, integration placement, expected deliverables, and timeline..."
+                      value={pitchSummary}
+                      onChange={(e) => setPitchSummary(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.pitchSummary)}
+                      aria-describedby={
+                        fieldErrors.pitchSummary
+                          ? "pitch-summary-count pitch-summary-error"
+                          : "pitch-summary-count"
+                      }
+                      className="mt-1.5 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 text-sm leading-relaxed text-ink focus:border-accent"
+                    />
+                    {fieldErrors.pitchSummary && (
+                      <p
+                        id="pitch-summary-error"
+                        className="mt-1 text-xs text-danger"
+                      >
+                        {fieldErrors.pitchSummary}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="pitch-amount"
+                        className="block text-xs font-medium text-ink-secondary"
+                      >
+                        Proposed Deal Value (IDR)
+                      </label>
+                      <span
+                        id="pitch-amount-preview"
+                        className="font-mono text-xs font-semibold tabular-nums text-ink"
+                      >
+                        {formatIDR(numericAmount)}
+                      </span>
+                    </div>
+                    <input
+                      id="pitch-amount"
+                      type="number"
+                      min={0}
+                      step={500000}
+                      value={agreedAmount}
+                      onChange={(e) => setAgreedAmount(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.agreedAmount)}
+                      aria-describedby={
+                        fieldErrors.agreedAmount
+                          ? "pitch-amount-preview pitch-amount-error"
+                          : "pitch-amount-preview"
+                      }
+                      className="mt-1.5 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 font-mono text-sm tabular-nums text-ink focus:border-accent sm:min-h-10"
+                    />
+                    {numericAmount < 100_000 && (
+                      <p className="mt-1 text-xs text-ink-muted">
+                        Minimum Rp100.000 required to submit (Rp0 allowed for private drafts).
+                      </p>
+                    )}
+                    {selectedCampaign.totalBudget > 0 &&
+                      numericAmount > selectedCampaign.totalBudget && (
+                        <p className="mt-1 text-xs font-medium text-warning">
+                          Exceeds campaign budget of{" "}
+                          <span className="font-mono tabular-nums">
+                            {formatIDR(selectedCampaign.totalBudget)}
+                          </span>
+                          .
+                        </p>
+                      )}
+                    {fieldErrors.agreedAmount && (
+                      <p
+                        id="pitch-amount-error"
+                        className="mt-1 text-xs text-danger"
+                      >
+                        {fieldErrors.agreedAmount}
+                      </p>
+                    )}
+
+                    {rateCardEntries.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs text-ink-muted">
+                          Rate card:
+                        </span>
+                        {rateCardEntries.map(([key, amount]) => {
+                          const isSelected = numericAmount === amount;
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setAgreedAmount(String(amount))}
+                              className={`min-h-9 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                                isSelected
+                                  ? "border-accent bg-accent-soft text-accent"
+                                  : "border-border bg-surface text-ink-secondary hover:border-border-strong hover:text-ink"
+                              }`}
+                            >
+                              {formatRateCardLabel(key)}:{" "}
+                              <span className="font-mono tabular-nums">
+                                {formatIDR(amount)}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            {/* Sticky Modal Footer */}
+            <div className="shrink-0 space-y-2 border-t border-border bg-surface px-5 py-3.5 sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-pretty text-ink-muted">
+                  Drafts stay private. Submitting freezes your Media Kit snapshot.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={submitting !== null}
@@ -628,6 +672,7 @@ export function CreatorExploreCampaigns({
                   </button>
                   <button
                     type="submit"
+                    form="pitch-form"
                     disabled={submitting !== null}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10"
                   >
@@ -637,11 +682,8 @@ export function CreatorExploreCampaigns({
                       : "Submit Pitch"}
                   </button>
                 </div>
-                <p className="text-right text-xs text-ink-muted">
-                  Drafts stay private and editable. Submitting shares your pitch with the brand and freezes your Media Kit snapshot.
-                </p>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
