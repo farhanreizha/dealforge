@@ -11,18 +11,20 @@ export interface DealVisibilityTarget {
 }
 
 /**
- * Draft pitches are private to the creator who saved them.
- * No other user (other creators, Campaign Manager, Brand Admin, Finance)
- * may see a deal while it is still in "draft" status.
+ * Deal visibility rules:
+ * - A creator may only view deals they own (any status).
+ * - Draft pitches are private to the creator who saved them; Campaign Manager,
+ *   Brand Admin, and Finance never see a deal while it is in "draft" status.
+ * - Non-draft deals are visible to Campaign Manager, Brand Admin, and Finance.
  */
 export function canViewDeal(
   deal: DealVisibilityTarget,
   viewer: DealVisibilityViewer
 ): boolean {
-  if (deal.status === "draft") {
-    return viewer.role === "creator" && deal.creatorId === viewer.id;
+  if (viewer.role === "creator") {
+    return deal.creatorId === viewer.id;
   }
-  return true;
+  return deal.status !== "draft";
 }
 
 export function filterVisibleDeals<T extends DealVisibilityTarget>(
