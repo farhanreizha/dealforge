@@ -27,6 +27,8 @@ export function DemoRoleSwitcher({ currentRole }: { currentRole?: UserRole }) {
         router.push(data.redirectTo);
         router.refresh();
       }
+    } catch {
+      // Ignore network errors cleanly; user remains on current workspace
     } finally {
       setLoadingRole(null);
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -48,17 +48,20 @@ export function LoginWorkspace({
   currentUser,
 }: LoginWorkspaceProps) {
   const router = useRouter();
+  const submitButtonRef = useRef<HTMLButtonElement | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
   const isBusy = pendingAction !== null;
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError(null);
+    setFormError(null);
+    setDemoError(null);
     setPendingAction("credentials");
     try {
       const res = await fetch("/api/auth/login", {
@@ -72,13 +75,13 @@ export function LoginWorkspace({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Sign-in failed. Please try again.");
+        setFormError(data.error ?? "Sign-in failed. Please try again.");
         return;
       }
       router.push(data.redirectTo);
       router.refresh();
     } catch {
-      setError(
+      setFormError(
         "Unable to reach the server. Check your connection and try again."
       );
     } finally {
@@ -87,7 +90,8 @@ export function LoginWorkspace({
   }
 
   async function handleDemoSwitch(role: UserRole) {
-    setError(null);
+    setFormError(null);
+    setDemoError(null);
     setPendingAction(role);
     try {
       const res = await fetch("/api/auth/demo-switch", {
@@ -100,13 +104,13 @@ export function LoginWorkspace({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Unable to start demo session.");
+        setDemoError(data.error ?? "Unable to start demo session.");
         return;
       }
       router.push(data.redirectTo);
       router.refresh();
     } catch {
-      setError(
+      setDemoError(
         "Unable to reach the server. Check your connection and try again."
       );
     } finally {
@@ -117,7 +121,8 @@ export function LoginWorkspace({
   function handleFillDemoCredentials() {
     setEmail(DEMO_DEFAULT_CREDENTIALS.email);
     setPassword(DEMO_DEFAULT_CREDENTIALS.password);
-    setError(null);
+    setFormError(null);
+    submitButtonRef.current?.focus();
   }
 
   const isCredentialPending = pendingAction === "credentials";
@@ -169,6 +174,15 @@ export function LoginWorkspace({
                 Launch any seeded workspace in one click to trace a deal from
                 Creator pitch to verified IDR payout.
               </p>
+
+              {demoError ? (
+                <div
+                  role="alert"
+                  className="mt-4 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
+                >
+                  {demoError}
+                </div>
+              ) : null}
             </div>
 
             <ol className="divide-y divide-band-ink-border">
@@ -176,7 +190,8 @@ export function LoginWorkspace({
                 const Icon = ROLE_ICONS[acc.role];
                 const isRolePending = pendingAction === acc.role;
                 const isOtherPending = isBusy && !isRolePending;
-                const isFirst = index === 0;
+                const isCurrentRole = currentUser?.role === acc.role;
+                const showStartHere = !currentUser && index === 0;
 
                 return (
                   <li key={acc.role}>
@@ -185,7 +200,7 @@ export function LoginWorkspace({
                       disabled={isBusy}
                       aria-busy={isRolePending}
                       onClick={() => handleDemoSwitch(acc.role)}
-                      className={`group flex min-h-11 w-full items-start gap-4 px-6 py-4 text-left transition-colors hover:bg-band-ink-surface sm:px-7 ${
+                      className={`group flex min-h-11 w-full items-start gap-4 px-6 py-4 text-left transition-colors hover:bg-band-ink-surface active:bg-band-ink-surface sm:px-7 ${
                         isOtherPending ? "opacity-60" : ""
                       }`}
                     >
@@ -201,7 +216,11 @@ export function LoginWorkspace({
                           <span className="font-mono text-xs text-band-ink-muted">
                             {acc.stage}
                           </span>
-                          {isFirst ? (
+                          {isCurrentRole ? (
+                            <span className="rounded-full border border-verified-border bg-verified px-2 py-0.5 text-[11px] font-semibold text-white">
+                              Current
+                            </span>
+                          ) : showStartHere ? (
                             <span className="rounded-full border border-band-ink-border bg-band-ink-surface px-2 py-0.5 text-[11px] font-medium text-band-ink-foreground">
                               Start here
                             </span>
@@ -267,13 +286,13 @@ export function LoginWorkspace({
             </p>
           ) : null}
 
-          {error ? (
+          {formError ? (
             <div
               id="login-error"
               role="alert"
               className="mt-4 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
             >
-              {error}
+              {formError}
             </div>
           ) : null}
 
@@ -291,12 +310,17 @@ export function LoginWorkspace({
                 type="email"
                 inputMode="email"
                 autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
                 placeholder="name@company.com"
                 required
-                aria-invalid={Boolean(error)}
-                aria-describedby={error ? "login-error" : undefined}
+                aria-invalid={Boolean(formError)}
+                aria-describedby={formError ? "login-error" : undefined}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent"
               />
             </div>
@@ -317,10 +341,13 @@ export function LoginWorkspace({
                   minLength={6}
                   placeholder="Enter your password"
                   required
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? "login-error" : undefined}
+                  aria-invalid={Boolean(formError)}
+                  aria-describedby={formError ? "login-error" : undefined}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (formError) setFormError(null);
+                  }}
                   className="min-h-11 w-full rounded-xl border border-border-strong bg-surface-elevated py-2.5 pl-3.5 pr-12 text-sm text-ink placeholder:text-ink-muted focus:border-accent"
                 />
                 <button
@@ -328,7 +355,7 @@ export function LoginWorkspace({
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
-                  className="absolute right-0.5 top-0.5 inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+                  className="absolute inset-y-0 right-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-xl text-ink-muted transition-colors hover:bg-surface-subtle hover:text-ink"
                 >
                   {showPassword ? (
                     <EyeOff aria-hidden="true" className="h-4 w-4" />
@@ -340,6 +367,7 @@ export function LoginWorkspace({
             </div>
 
             <button
+              ref={submitButtonRef}
               type="submit"
               disabled={isBusy}
               aria-busy={isCredentialPending}
