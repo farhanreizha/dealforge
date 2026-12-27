@@ -19,3 +19,4 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export const db = drizzle(libsqlClient, { schema });
+export type DealForgeDb = typeof db;
