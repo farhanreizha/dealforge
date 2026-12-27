@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { SessionUser } from "@/server/auth/session";
 import type { UserRole } from "@/server/db/schema";
+import { DEMO_VERIFY_PATH } from "@/lib/demo-constants";
 import { DemoRoleSwitcher } from "./demo-role-switcher";
 
 const ROLE_NAV: Record<
@@ -23,17 +24,17 @@ const ROLE_NAV: Record<
   creator: [
     { href: "/creator", label: "Creator Overview", icon: LayoutDashboard },
     { href: "/deals/deal_1", label: "Active Deal Room", icon: Handshake },
-    { href: "/verify/df-mou-9f81a2c4", label: "Verify MoU (QR)", icon: ShieldCheck },
+    { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
   ],
   campaign_manager: [
     { href: "/manager", label: "Review Queue", icon: CheckCircle2 },
     { href: "/deals/deal_1", label: "Active Deal Room", icon: Handshake },
-    { href: "/verify/df-mou-9f81a2c4", label: "Verify MoU (QR)", icon: ShieldCheck },
+    { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
   ],
   brand_admin: [
     { href: "/brand", label: "Brand Campaigns", icon: Briefcase },
     { href: "/deals/deal_1", label: "Sample Deal Room", icon: Handshake },
-    { href: "/verify/df-mou-9f81a2c4", label: "Verify MoU (QR)", icon: ShieldCheck },
+    { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
   ],
   finance: [
     { href: "/finance", label: "Payout & Invoices", icon: Wallet },
@@ -93,8 +94,8 @@ export function DashboardShell({
               onClick={handleLogout}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              Keluar
+              <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
+              Sign Out
             </button>
           </div>
         </div>

@@ -75,6 +75,10 @@ File ini dirancang agar developer maupun AI agent pada sesi/percakapan lain dapa
    - `getAllDealsWithContext(viewer)` now requires the session user and filters drafts; the Deal Room (`/deals/[id]`), document PDF route, deal review route, and add-deliverable route return 404 for drafts not owned by the viewer. Covered by [deal-visibility.test.ts](../tests/unit/deal-visibility.test.ts).
 6. **Creator Deal Ownership (2026-12-27 fix)**:
    - `canViewDeal` also restricts the `creator` role to deals they own in **any** status, so a creator can no longer open another creator's Deal Room via direct URL (404). `returned` deals remain visible to internal roles by design.
+7. **Landing Page Audit Overhaul & Design Tokens (2026-12-27)**:
+   - Added `PRODUCT.md` and `.impeccable/config.json` (`buildPath: "comp"`) establishing 100% English UI copy with IDR currency.
+   - Fixed `src/app/globals.css` (`var(--font-sans)` replaces the `Arial` override so `Geist` renders) and introduced semantic color tokens (`--surface`, `--ink`, `--accent`, `--verified`, etc.) with WCAG 2.1 AA contrast (`#4f46e5` primary accent) and `focus-visible` outlines.
+   - Rebuilt `/` ([src/app/page.tsx](../src/app/page.tsx)) as a static route (`○ /`, 177 B) featuring real seeded Deal Room proof (`DF-2026-0001`), the 4-role workflow ledger, milestone-gated IDR payout math, ≥44px touch targets, semantic landmarks, and centralized demo hash ([src/lib/demo-constants.ts](../src/lib/demo-constants.ts)); normalized `Keluar` -> `Sign Out` in `dashboard-shell.tsx` and removed unused `public/*.svg` boilerplate.
 
 ---
 
