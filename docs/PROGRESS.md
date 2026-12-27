@@ -73,6 +73,8 @@ File ini dirancang agar developer maupun AI agent pada sesi/percakapan lain dapa
 5. **Draft Pitch Privacy (2026-12-27 fix)**:
    - Deals with status `draft` are visible ONLY to the creator who saved them. Enforced via `canViewDeal` / `filterVisibleDeals` in [src/modules/deals/visibility.ts](../src/modules/deals/visibility.ts).
    - `getAllDealsWithContext(viewer)` now requires the session user and filters drafts; the Deal Room (`/deals/[id]`), document PDF route, deal review route, and add-deliverable route return 404 for drafts not owned by the viewer. Covered by [deal-visibility.test.ts](../tests/unit/deal-visibility.test.ts).
+6. **Creator Deal Ownership (2026-12-27 fix)**:
+   - `canViewDeal` also restricts the `creator` role to deals they own in **any** status, so a creator can no longer open another creator's Deal Room via direct URL (404). `returned` deals remain visible to internal roles by design.
 
 ---
 
