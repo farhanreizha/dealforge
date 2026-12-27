@@ -73,12 +73,15 @@ export function DemoRoleSwitcher({
               isBar ? "text-band-ink-muted" : "text-ink-secondary"
             }`}
           >
-            <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-accent-soft" />
+            <Sparkles
+              aria-hidden="true"
+              className={`h-3.5 w-3.5 ${isBar ? "text-accent-soft" : "text-accent"}`}
+            />
             Demo Role
           </span>
 
           {/* Mobile compact selector to avoid multi-row header wrapping */}
-          <div className="md:hidden">
+          <div className="flex items-center gap-2 md:hidden">
             <select
               aria-label="Switch demo role"
               value={currentRole ?? ""}
@@ -99,6 +102,17 @@ export function DemoRoleSwitcher({
                 </option>
               ))}
             </select>
+            {loadingRole && (
+              <span
+                role="status"
+                aria-live="polite"
+                className={`text-xs font-medium ${
+                  isBar ? "text-band-ink-muted" : "text-ink-muted"
+                }`}
+              >
+                Switching...
+              </span>
+            )}
           </div>
         </div>
 

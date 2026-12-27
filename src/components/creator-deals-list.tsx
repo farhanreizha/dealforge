@@ -135,7 +135,7 @@ export function CreatorDealsList({ deals }: Props) {
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`font-mono text-[11px] tabular-nums ${
+                    className={`font-mono text-xs tabular-nums ${
                       active ? "text-accent-foreground/85" : "text-ink-muted"
                     }`}
                   >
@@ -232,8 +232,10 @@ export function CreatorDealsList({ deals }: Props) {
                   )}
 
                   {deal.status === "returned" && deal.returnReason && (
-                    <p className="mt-2.5 rounded-xl border border-warning-border bg-warning-soft px-3 py-2 text-xs text-warning">
-                      <span className="font-semibold">Reviewer note:</span>{" "}
+                    <p className="mt-2.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs text-ink-secondary">
+                      <span className="font-semibold text-warning">
+                        Reviewer note:
+                      </span>{" "}
                       {deal.returnReason}
                     </p>
                   )}
@@ -262,7 +264,12 @@ export function CreatorDealsList({ deals }: Props) {
                       {deal.payout && (
                         <span className="inline-flex items-center gap-1 rounded-md border border-verified-border bg-verified-soft px-2 py-0.5 font-mono tabular-nums text-verified">
                           <Wallet aria-hidden="true" className="h-3 w-3" />
-                          Net {formatIDR(deal.payout.netAmount)}
+                          {deal.payout.status === "paid"
+                            ? "Paid"
+                            : deal.payout.status === "invoiced"
+                              ? "Invoiced"
+                              : "Payout"}{" "}
+                          · {formatIDR(deal.payout.netAmount)}
                         </span>
                       )}
                     </div>

@@ -45,6 +45,7 @@ function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
         href: activeDealHref ?? "/deals/deal_1",
         label: "Active Deal Room",
         icon: Handshake,
+        matchPrefix: true,
       },
       { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
     ],
@@ -54,6 +55,7 @@ function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
         href: activeDealHref ?? "/deals/deal_1",
         label: "Sample Deal Room",
         icon: Handshake,
+        matchPrefix: true,
       },
       { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
     ],
@@ -63,6 +65,7 @@ function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
         href: activeDealHref ?? "/deals/deal_2",
         label: "Ready Payout Deal",
         icon: FileCheck2,
+        matchPrefix: true,
       },
       { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
     ],
@@ -168,7 +171,10 @@ export function DashboardShell({
 
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[224px_1fr]">
         <aside>
-          <nav aria-label="Workspace navigation" className="space-y-1">
+          <nav
+            aria-label="Workspace navigation"
+            className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0"
+          >
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive =
@@ -179,7 +185,7 @@ export function DashboardShell({
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                  className={`flex min-h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                     isActive
                       ? "bg-accent text-accent-foreground"
                       : "text-ink-secondary hover:bg-surface-elevated hover:text-ink"

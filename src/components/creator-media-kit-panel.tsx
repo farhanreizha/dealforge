@@ -279,6 +279,7 @@ export function CreatorMediaKitPanel({ creatorName, profile }: Props) {
               <button
                 type="button"
                 aria-expanded={editing}
+                aria-controls="media-kit-editor"
                 onClick={handleToggleEditor}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-band-ink-border bg-band-ink-surface px-3.5 py-2 text-xs font-semibold text-band-ink-foreground transition hover:border-band-ink-muted sm:min-h-10"
               >
@@ -370,6 +371,7 @@ export function CreatorMediaKitPanel({ creatorName, profile }: Props) {
 
       {editing && (
         <form
+          id="media-kit-editor"
           onSubmit={(e) => void handleSave(e)}
           noValidate
           className="space-y-6 rounded-2xl border border-border bg-surface-elevated p-5 sm:p-6"
@@ -504,14 +506,18 @@ export function CreatorMediaKitPanel({ creatorName, profile }: Props) {
                 value={youtubeChannelId}
                 onChange={(e) => setYoutubeChannelId(e.target.value)}
                 aria-invalid={Boolean(fieldErrors.youtubeChannelId)}
-                aria-describedby="mk-channel-id-hint"
+                aria-describedby={
+                  fieldErrors.youtubeChannelId
+                    ? "mk-channel-id-hint mk-channel-id-error"
+                    : "mk-channel-id-hint"
+                }
                 className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 font-mono text-sm text-ink focus:border-accent sm:min-h-10"
               />
               <p id="mk-channel-id-hint" className="mt-1 text-xs text-ink-muted">
                 Find this in YouTube Studio → Settings → Channel → Advanced settings.
               </p>
               {fieldErrors.youtubeChannelId && (
-                <p className="mt-1 text-xs text-danger">
+                <p id="mk-channel-id-error" className="mt-1 text-xs text-danger">
                   {fieldErrors.youtubeChannelId}
                 </p>
               )}
@@ -533,10 +539,15 @@ export function CreatorMediaKitPanel({ creatorName, profile }: Props) {
                   value={subscriberCount}
                   onChange={(e) => setSubscriberCount(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.subscriberCount)}
+                  aria-describedby={
+                    fieldErrors.subscriberCount
+                      ? "mk-subscribers-error"
+                      : undefined
+                  }
                   className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 font-mono text-sm tabular-nums text-ink focus:border-accent sm:min-h-10"
                 />
                 {fieldErrors.subscriberCount && (
-                  <p className="mt-1 text-xs text-danger">
+                  <p id="mk-subscribers-error" className="mt-1 text-xs text-danger">
                     {fieldErrors.subscriberCount}
                   </p>
                 )}
@@ -557,10 +568,13 @@ export function CreatorMediaKitPanel({ creatorName, profile }: Props) {
                   value={avgViews}
                   onChange={(e) => setAvgViews(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.avgViews)}
+                  aria-describedby={
+                    fieldErrors.avgViews ? "mk-avg-views-error" : undefined
+                  }
                   className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 font-mono text-sm tabular-nums text-ink focus:border-accent sm:min-h-10"
                 />
                 {fieldErrors.avgViews && (
-                  <p className="mt-1 text-xs text-danger">
+                  <p id="mk-avg-views-error" className="mt-1 text-xs text-danger">
                     {fieldErrors.avgViews}
                   </p>
                 )}
@@ -582,10 +596,13 @@ export function CreatorMediaKitPanel({ creatorName, profile }: Props) {
                   value={engagementRate}
                   onChange={(e) => setEngagementRate(e.target.value)}
                   aria-invalid={Boolean(fieldErrors.engagementRate)}
+                  aria-describedby={
+                    fieldErrors.engagementRate ? "mk-er-error" : undefined
+                  }
                   className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 font-mono text-sm tabular-nums text-ink focus:border-accent sm:min-h-10"
                 />
                 {fieldErrors.engagementRate && (
-                  <p className="mt-1 text-xs text-danger">
+                  <p id="mk-er-error" className="mt-1 text-xs text-danger">
                     {fieldErrors.engagementRate}
                   </p>
                 )}

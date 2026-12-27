@@ -245,7 +245,7 @@ export function CreatorExploreCampaigns({
           >
             Open only
             <span
-              className={`font-mono text-[11px] tabular-nums ${
+              className={`font-mono text-xs tabular-nums ${
                 openOnly ? "text-accent-foreground/85" : "text-ink-muted"
               }`}
             >
@@ -353,6 +353,7 @@ export function CreatorExploreCampaigns({
             role="dialog"
             aria-modal="true"
             aria-labelledby="pitch-modal-title"
+            aria-describedby="pitch-modal-brief"
             className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-surface-elevated p-5 shadow-xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
@@ -378,7 +379,10 @@ export function CreatorExploreCampaigns({
             </div>
 
             {/* Campaign Brief Reference (eliminates Memory Bridge) */}
-            <div className="mt-3 rounded-xl border border-border bg-surface p-3.5 text-xs">
+            <div
+              id="pitch-modal-brief"
+              className="mt-3 rounded-xl border border-border bg-surface p-3.5 text-xs"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-ink">
                 <span>
                   Period: {formatShortDate(selectedCampaign.startDate)} –{" "}
@@ -431,10 +435,11 @@ export function CreatorExploreCampaigns({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    disabled={submitting !== null}
                     onClick={() => void handleSubmit("draft")}
-                    className="min-h-9 rounded-lg border border-warning-border bg-surface-elevated px-3 py-1 text-xs font-semibold text-ink hover:bg-surface"
+                    className="min-h-9 rounded-lg border border-warning-border bg-surface-elevated px-3 py-1 text-xs font-semibold text-ink hover:bg-surface disabled:opacity-50"
                   >
-                    Save Draft
+                    {submitting === "draft" ? "Saving..." : "Save Draft"}
                   </button>
                   <button
                     type="button"
@@ -574,6 +579,11 @@ export function CreatorExploreCampaigns({
                   }
                   className="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3 py-2 font-mono text-sm tabular-nums text-ink focus:border-accent sm:min-h-10"
                 />
+                {numericAmount < 100_000 && (
+                  <p className="mt-1 text-xs text-ink-muted">
+                    Minimum Rp100.000 required to submit (Rp0 allowed for private drafts).
+                  </p>
+                )}
                 {fieldErrors.agreedAmount && (
                   <p
                     id="pitch-amount-error"
