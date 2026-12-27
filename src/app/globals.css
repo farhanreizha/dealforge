@@ -79,6 +79,12 @@ body {
   color: var(--ink);
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
