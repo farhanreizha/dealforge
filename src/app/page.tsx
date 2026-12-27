@@ -17,7 +17,7 @@ const WORKFLOW_STAGES = [
     account: "Raka Pratama · Raka Tech Studio",
     transition: "Draft -> Submitted",
     action:
-      "Syncs YouTube Media Kit metrics into an immutable pitch snapshot, uploads content drafts, resolves timestamped feedback, and submits live URLs.",
+      "Syncs YouTube Media Kit stats into a pitch snapshot, uploads drafts, resolves timestamped feedback, and submits live links.",
   },
   {
     role: "Campaign Manager",
@@ -31,7 +31,7 @@ const WORKFLOW_STAGES = [
     account: "Dimas Wijaya · KopiKinetik Indonesia",
     transition: "Submitted -> Active + Auto-MoU",
     action:
-      "Manages campaign budgets and periods, approves final deal terms, and locks deals—automatically issuing a numbered MoU PDF with a public QR hash.",
+      "Manages campaign budgets and schedules, approves deal terms, and locks deals—issuing a numbered MoU PDF with a public QR.",
   },
   {
     role: "Finance",
@@ -302,7 +302,7 @@ export default function HomePage() {
                       {stage.transition}
                     </span>
                   </div>
-                  <p className="max-w-[62ch] text-sm leading-relaxed text-ink-secondary">
+                  <p className="max-w-[62ch] text-pretty text-sm leading-relaxed text-ink-secondary">
                     {stage.action}
                   </p>
                 </li>
