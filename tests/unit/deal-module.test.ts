@@ -1,0 +1,355 @@
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createDealModule, type DealActor } from "@/modules/deals";
+import {
+  activityLogs,
+  campaigns,
+  creatorProfiles,
+  documents,
+  users,
+} from "@/server/db/schema";
+import { createTestDb, type TestDbContext } from "../helpers/test-db";
+
+const FIXED_NOW = new Date("2026-06-15T10:00:00.000Z");
+
+const CREATOR: DealActor = {
+  id: "usr_creator_1",
+  name: "Raka Tech",
+  role: "creator",
+};
+
+const OTHER_CREATOR: DealActor = {
+  id: "usr_creator_2",
+  name: "Sinta Lifestyle",
+  role: "creator",
+};
+
+const MANAGER: DealActor = {
+  id: "usr_manager_1",
+  name: "Dina Manager",
+  role: "campaign_manager",
+};
+
+const BRAND_ADMIN: DealActor = {
+  id: "usr_brand_1",
+  name: "Nadia Brand",
+  role: "brand_admin",
+};
+
+describe("Deal module (in-memory SQLite)", () => {
+  let ctx: TestDbContext;
+
+  beforeEach(async () => {
+    ctx = await createTestDb();
+    const now = FIXED_NOW.toISOString();
+
+    await ctx.db.insert(users).values([
+      {
+        id: CREATOR.id,
+        name: CREATOR.name,
+        email: "creator1@dealforge.dev",
+        passwordHash: "hash",
+        role: CREATOR.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: OTHER_CREATOR.id,
+        name: OTHER_CREATOR.name,
+        email: "creator2@dealforge.dev",
+        passwordHash: "hash",
+        role: OTHER_CREATOR.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: MANAGER.id,
+        name: MANAGER.name,
+        email: "manager@dealforge.dev",
+        passwordHash: "hash",
+        role: MANAGER.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: BRAND_ADMIN.id,
+        name: BRAND_ADMIN.name,
+        email: "brand@dealforge.dev",
+        passwordHash: "hash",
+        role: BRAND_ADMIN.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    await ctx.db.insert(creatorProfiles).values({
+      id: "prof_1",
+      userId: CREATOR.id,
+      niche: "Tech & Productivity",
+      youtubeHandle: "@rakatech",
+      subscriberCount: 250_000,
+      avgViews: 42_000,
+      engagementRate: 5.4,
+    });
+
+    await ctx.db.insert(campaigns).values([
+      {
+        id: "cmp_open",
+        brandAdminId: BRAND_ADMIN.id,
+        brandName: "Kinetix",
+        title: "Q2 Mechanical Keyboard Launch",
+        category: "Tech",
+        brief: "Dedicated YouTube review highlighting latency and build quality.",
+        totalBudget: 10_000_000,
+        spentBudget: 8_000_000,
+        status: "open",
+        startDate: "2026-06-01",
+        endDate: "2026-07-01",
+        createdAt: now,
+      },
+      {
+        id: "cmp_closed",
+        brandAdminId: BRAND_ADMIN.id,
+        brandName: "Kinetix",
+        title: "Q1 Archived Campaign",
+        category: "Tech",
+        brief: "Closed campaign.",
+        totalBudget: 5_000_000,
+        spentBudget: 5_000_000,
+        status: "closed",
+        startDate: "2026-01-01",
+        endDate: "2026-02-01",
+        createdAt: now,
+      },
+    ]);
+  });
+
+  afterEach(() => {
+    ctx.close();
+  });
+
+  it("rejects unauthenticated actors across all entry points", async () => {
+    const dealModule = createDealModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    const createRes = await dealModule.createPitch(null, {});
+    const reviseRes = await dealModule.revisePitch(null, "deal_x", {});
+    const reviewRes = await dealModule.reviewDeal(null, "deal_x", {});
+
+    expect(createRes).toMatchObject({ ok: false, code: "UNAUTHORIZED" });
+    expect(reviseRes).toMatchObject({ ok: false, code: "UNAUTHORIZED" });
+    expect(reviewRes).toMatchObject({ ok: false, code: "UNAUTHORIZED" });
+  });
+
+  it("creates a draft Pitch without a Media Kit Snapshot and keeps it hidden from reviewers (Draft Privacy)", async () => {
+    const dealModule = createDealModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    const created = await dealModule.createPitch(CREATOR, {
+      mode: "draft",
+      campaignId: "cmp_open",
+      title: "WIP Keyboard Concept",
+      pitchSummary: "",
+      agreedAmount: 0,
+    });
+
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    expect(created.data.deal.status).toBe("draft");
+    expect(created.data.deal.code).toBe("DF-2026-001");
+    expect(created.data.deal.mediaKitSnapshotJson).toBe("{}");
+
+    // Draft privacy: Brand Admin and Campaign Manager receive NOT_FOUND
+    const brandReview = await dealModule.reviewDeal(
+      BRAND_ADMIN,
+      created.data.deal.id,
+      { decision: "active" }
+    );
+    const managerReview = await dealModule.reviewDeal(
+      MANAGER,
+      created.data.deal.id,
+      { decision: "rejected" }
+    );
+    expect(brandReview).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    expect(managerReview).toMatchObject({ ok: false, code: "NOT_FOUND" });
+
+    // Non-owner creator cannot edit another creator's draft
+    const otherEdit = await dealModule.revisePitch(
+      OTHER_CREATOR,
+      created.data.deal.id,
+      { mode: "draft", title: "Hijack", pitchSummary: "", agreedAmount: 0 }
+    );
+    expect(otherEdit).toMatchObject({ ok: false, code: "FORBIDDEN" });
+  });
+
+  it("blocks non-creators, closed campaigns, and invalid payloads on createPitch", async () => {
+    const dealModule = createDealModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    const wrongRole = await dealModule.createPitch(BRAND_ADMIN, {
+      mode: "draft",
+      campaignId: "cmp_open",
+      title: "Invalid",
+    });
+    expect(wrongRole).toMatchObject({ ok: false, code: "FORBIDDEN" });
+
+    const badPayload = await dealModule.createPitch(CREATOR, {
+      mode: "submitted",
+      campaignId: "cmp_open",
+      title: "Short",
+      pitchSummary: "Too short",
+      agreedAmount: 50_000,
+    });
+    expect(badPayload.ok).toBe(false);
+    if (!badPayload.ok) {
+      expect(badPayload.code).toBe("VALIDATION_ERROR");
+      expect(badPayload.details).toBeDefined();
+    }
+
+    const closedCampaign = await dealModule.createPitch(CREATOR, {
+      mode: "draft",
+      campaignId: "cmp_closed",
+      title: "Closed Campaign Pitch",
+    });
+    expect(closedCampaign).toMatchObject({ ok: false, code: "CONFLICT" });
+  });
+
+  it("walks the full Pitch -> Return -> Partial Save -> Resubmit -> Deal Lock lifecycle with soft budget overrun and MoU issuance", async () => {
+    let currentTime = new Date("2026-06-15T10:00:00.000Z");
+    const dealModule = createDealModule({
+      db: ctx.db,
+      now: () => currentTime,
+    });
+
+    // 1. Submit Pitch with Media Kit Snapshot
+    const submitted = await dealModule.createPitch(CREATOR, {
+      mode: "submitted",
+      campaignId: "cmp_open",
+      title: "Kinetix Pro Mechanical Keyboard Review",
+      pitchSummary:
+        "Full 12-minute YouTube review with acoustic test, latency benchmarks, and pinned link.",
+      agreedAmount: 3_500_000,
+    });
+    expect(submitted.ok).toBe(true);
+    if (!submitted.ok) return;
+
+    const dealId = submitted.data.deal.id;
+    const initialSnapshot = JSON.parse(submitted.data.deal.mediaKitSnapshotJson);
+    expect(initialSnapshot).toMatchObject({
+      youtubeHandle: "@rakatech",
+      subscriberCount: 250_000,
+      capturedAt: "2026-06-15T10:00:00.000Z",
+    });
+
+    // 2. Campaign Manager cannot lock a Deal (Brand Admin only)
+    const managerLockAttempt = await dealModule.reviewDeal(MANAGER, dealId, {
+      decision: "active",
+    });
+    expect(managerLockAttempt).toMatchObject({ ok: false, code: "FORBIDDEN" });
+
+    // 3. Campaign Manager returns Pitch for revision
+    currentTime = new Date("2026-06-16T09:00:00.000Z");
+    const returned = await dealModule.reviewDeal(MANAGER, dealId, {
+      decision: "returned",
+      returnReason: "Please include a dedicated Shorts cutdown in the proposal.",
+    });
+    expect(returned.ok).toBe(true);
+    if (!returned.ok) return;
+    expect(returned.data.deal.status).toBe("returned");
+    expect(returned.data.document).toBeNull();
+    expect(returned.data.deal.returnReason).toContain("Shorts cutdown");
+
+    // 4. Creator saves partial edit without resubmitting -> keeps 'returned' status & returnReason
+    currentTime = new Date("2026-06-16T12:00:00.000Z");
+    const partialEdit = await dealModule.revisePitch(CREATOR, dealId, {
+      mode: "draft",
+      title: "Kinetix Pro Review + YouTube Shorts Cutdown",
+      pitchSummary: "Drafting updated scope...",
+      agreedAmount: 4_000_000,
+    });
+    expect(partialEdit.ok).toBe(true);
+    if (!partialEdit.ok) return;
+    expect(partialEdit.data.deal.status).toBe("returned");
+    expect(partialEdit.data.deal.returnReason).toContain("Shorts cutdown");
+    expect(JSON.parse(partialEdit.data.deal.mediaKitSnapshotJson).capturedAt).toBe(
+      "2026-06-15T10:00:00.000Z"
+    );
+
+    // 5. Creator resubmits -> clears returnReason & refreshes Media Kit Snapshot
+    currentTime = new Date("2026-06-17T08:30:00.000Z");
+    await ctx.db
+      .update(creatorProfiles)
+      .set({ subscriberCount: 265_000 })
+      .where(eq(creatorProfiles.userId, CREATOR.id));
+
+    const resubmitted = await dealModule.revisePitch(CREATOR, dealId, {
+      mode: "submitted",
+      title: "Kinetix Pro Review + YouTube Shorts Cutdown",
+      pitchSummary:
+        "Full 12-minute YouTube review plus a 45-second YouTube Shorts cutdown with pinned link.",
+      agreedAmount: 4_000_000,
+    });
+    expect(resubmitted.ok).toBe(true);
+    if (!resubmitted.ok) return;
+    expect(resubmitted.data.deal.status).toBe("submitted");
+    expect(resubmitted.data.deal.returnReason).toBeNull();
+    expect(JSON.parse(resubmitted.data.deal.mediaKitSnapshotJson)).toMatchObject({
+      subscriberCount: 265_000,
+      capturedAt: "2026-06-17T08:30:00.000Z",
+    });
+
+    // Cannot revise once submitted
+    const editWhileSubmitted = await dealModule.revisePitch(CREATOR, dealId, {
+      mode: "draft",
+      title: "Should fail",
+    });
+    expect(editWhileSubmitted).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // 6. Brand Admin locks Deal with negotiated amount causing soft budget overrun
+    // Campaign spentBudget starts at 8,000,000 (totalBudget 10,000,000) + 3,800,000 = 11,800,000
+    currentTime = new Date("2026-06-18T14:00:00.000Z");
+    const locked = await dealModule.reviewDeal(BRAND_ADMIN, dealId, {
+      decision: "active",
+      agreedAmount: 3_800_000,
+    });
+    expect(locked.ok).toBe(true);
+    if (!locked.ok) return;
+
+    expect(locked.data.deal.status).toBe("active");
+    expect(locked.data.deal.agreedAmount).toBe(3_800_000);
+    expect(locked.data.document).not.toBeNull();
+    expect(locked.data.document?.docType).toBe("mou");
+    expect(locked.data.document?.docNumber).toBe("MOU/DF/2026/06/0001");
+    expect(locked.data.document?.verifyHash).toMatch(/^df-mou-[0-9a-f]{8}$/);
+
+    // Verify campaign spentBudget incremented (soft overrun allowed)
+    const [campaignRow] = await ctx.db
+      .select()
+      .from(campaigns)
+      .where(eq(campaigns.id, "cmp_open"));
+    expect(campaignRow.spentBudget).toBe(11_800_000);
+
+    // Verify MoU persisted in documents table
+    const docs = await ctx.db
+      .select()
+      .from(documents)
+      .where(eq(documents.dealId, dealId));
+    expect(docs).toHaveLength(1);
+    expect(JSON.parse(docs[0].metadataJson)).toMatchObject({
+      signedByBrand: BRAND_ADMIN.name,
+      agreedAmount: 3_800_000,
+      dealCode: "DF-2026-001",
+    });
+
+    // Verify full atomic audit trail
+    const logs = await ctx.db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.dealId, dealId));
+    expect(logs.map((l) => l.action)).toEqual([
+      "PITCH_SUBMITTED",
+      "PITCH_RETURNED",
+      "PITCH_UPDATED",
+      "PITCH_RESUBMITTED",
+      "DEAL_LOCKED_MOU_ISSUED",
+    ]);
+  });
+});
