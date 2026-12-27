@@ -35,7 +35,7 @@ Four structural mechanisms differentiate DealForge from generic project trackers
 
 - **Environment:** Web application (Next.js App Router) spanning public landing (`/`) and QR verification (`/verify/[hash]`), authentication (`/login`), 4 role dashboards (`/creator`, `/manager`, `/brand`, `/finance`), and the Unified Deal Room (`/deals/[id]`).
 - **Demo Mode Ritual:** When `NEXT_PUBLIC_DEMO_MODE=true`, evaluators switch across all 4 seeded role accounts in one click from login or the dashboard shell to test the complete end-to-end workflow without manual registration.
-- **Regional Document Conventions:** MoU contracts, invoices, and payout calculations use Indonesian Rupiah (IDR), Indonesian spelled-out currency (`Terbilang`), and 2.5% PPh withholding tax.
+- **Regional Currency & Document Conventions:** All UI copy is in English, while all monetary values remain in Indonesian Rupiah (`IDR`). MoU and Invoice PDF documents retain `formatIDR`, spelled-out `Terbilang` (`terbilangIDR`), and 2.5% PPh withholding tax.
 
 ## Capabilities and Constraints
 
@@ -46,8 +46,8 @@ Four structural mechanisms differentiate DealForge from generic project trackers
 - Campaign CRUD, Media Kit editor + YouTube Data API v3 sync (mock fallback), discriminated Draft/Submit pitch validation, Pitch Review & Auto-MoU issuance, Deliverable CRUD + Timestamped Revision Notes + Live Proof verification, PDF MoU/Invoice + QR download, Finance Invoice/Mark Paid + Excel export + Recharts analytics.
 
 ### Language & Domain Constraints
-- **Canonical UI Language:** English across all UI copy, error messages, documentation, and new artifacts (legacy Indonesian UI strings on existing pages should be normalized to English when updated).
-- **Domain Exception:** Indonesian Rupiah formatting (`formatIDR`), Indonesian spelled-out currency (`terbilangIDR`), and 2.5% PPh tax calculations remain intact for MoU and Invoice documents.
+- **Canonical UI Language:** 100% English across all web UI surfaces, navigation, labels, status messages, error messages, documentation, and new artifacts. Any remaining Indonesian UI strings on existing pages must be converted to English.
+- **Currency & Document Exception:** Currency remains in Indonesian Rupiah (`IDR` via `formatIDR`) throughout the app. Indonesian spelled-out currency (`terbilangIDR`) and 2.5% PPh tax calculations remain scoped to MoU/Invoice PDF generation (per `AGENTS.md`).
 
 ### Technical Guardrails
 - Production builds must use `next build` (without `--turbopack`) and retain `serverExternalPackages: ["@libsql/client", "@libsql/hrana-client", "libsql"]` in `next.config.ts`.
@@ -61,7 +61,7 @@ Four structural mechanisms differentiate DealForge from generic project trackers
 
 - **Product Name:** DealForge
 - **Monogram:** `DF`
-- **Voice:** Clear, structured, English-first product copy appropriate for commercial sponsorship operations and technical evaluation, while preserving Indonesian legal/currency conventions on MoU and Invoice documents.
+- **Voice:** Clear, consistent English-only product copy across all UI surfaces (keeping monetary values in IDR, with Indonesian `Terbilang` scoped to MoU/Invoice PDFs).
 
 ## Evidence on Hand
 
@@ -75,7 +75,7 @@ Four structural mechanisms differentiate DealForge from generic project trackers
 2. **Enforced Workflow Integrity:** Gate deal locks, document issuance, and payouts behind explicit role permissions and state transitions so legal and financial records always match verified work.
 3. **Verifiable by Default:** Make critical records—media kit snapshots, MoUs, and invoices—tamper-evident and independently inspectable via public QR verification.
 4. **Zero-Friction Evaluation:** Preserve 1-click 4-role demo exploration without compromising real RBAC or deal privacy boundaries.
-5. **Honest Data, Clear Language:** Use consistent English UI copy, preserve Indonesian IDR/`Terbilang`/PPh accuracy on financial/legal documents, and never invent real-world testimonials or metrics.
+5. **Honest Data, Consistent English UI:** Use 100% English copy across every UI surface while keeping currency in IDR (and `Terbilang`/PPh accuracy in MoU/Invoice PDFs), and never invent real-world testimonials or metrics.
 
 ## Accessibility & Inclusion
 
