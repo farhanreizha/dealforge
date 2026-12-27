@@ -1,5 +1,5 @@
 ---
-description: Mandatory Git branching strategy and Conventional Commits specification for DealForge.
+description: Mandatory Git branching strategy, Conventional Commits specification, and Push + Pull Request workflow for DealForge.
 ---
 
 # Git Workflow & Conventional Commits Rules
@@ -76,4 +76,32 @@ All commit messages **must** follow the [Conventional Commits v1.0.0](https://ww
 - Verify `git status` after committing to ensure the working tree is clean (no unintended untracked or modified files left behind).
 - Keep commits atomic and logically grouped — avoid mixing unrelated refactors with bug fixes.
 - Never commit secrets or local artifacts (`.env`, `local.db`, `.next/`, `node_modules/`).
-- Never push to a remote or run destructive Git commands (`git push --force`, `git reset --hard`, deleting branches) without explicit user approval.
+- Never push directly to `main` (or `master`), force-push (`git push --force`), or run destructive Git commands (`git reset --hard`, deleting branches) without explicit user approval.
+
+---
+
+## 4. Mandatory Push & Pull Request Workflow
+
+After committing verified changes on your dedicated branch, you **must** publish the branch and open a Pull Request before reporting the task as complete:
+
+1. **Push Branch to Remote (`origin`)**
+   ```powershell
+   git push -u origin <branch-name>
+   ```
+   - Never push directly to `main` (or `master`).
+   - Never force-push (`--force` / `--force-with-lease`) without explicit user approval.
+
+2. **Create a Pull Request Targeting `main`**
+   - Open a PR from `<branch-name>` into `main` using GitHub CLI (`gh pr create --base main --title "<title>" --body "<body>"`) or the GitHub MCP tool (`create_pull_request`).
+   - **PR Title**: Must follow Conventional Commits format in English (`<type>(<optional-scope>): <short imperative summary>`, under 72 characters, no trailing period).
+   - **PR Description**: Must be written in English with concise structured sections:
+     - **Summary**: Bullet points explaining what changed and why.
+     - **Verification**: Exact commands executed and observed results (e.g., `npm test`, `npm run build`, or note if docs-only).
+   - **Existing PR**: If an open PR already exists for the current branch, push the new commits to update it (and update the PR description if the scope changed) rather than opening a duplicate PR.
+
+3. **Review & Merge Policy**
+   - **Do not auto-merge the Pull Request.** Leave it open for user review and approval.
+   - Always include the Pull Request URL in your final response.
+
+4. **Blocked Remote / Auth Fallback**
+   - If pushing or PR creation fails due to missing remote, authentication, or network restrictions, report the exact error and provide the ready-to-run `git push` and `gh pr create` commands.
