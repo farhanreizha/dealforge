@@ -1,0 +1,99 @@
+# DealForge — Project Progress & Agent Handoff Tracker
+
+> **Last Updated**: 2026-12-27  
+> **Project Root**: `F:\project\dealforge`  
+> **Current Phase**: **Phase 4 Completed (MVP Feature-Complete)** — Optional: Playwright E2E Tests
+
+File ini dirancang agar developer maupun AI agent pada sesi/percakapan lain dapat langsung memahami progres terkini, keputusan teknis, serta langkah berikutnya tanpa harus membaca ulang seluruh codebase.
+
+---
+
+## 1. Status Ringkas per Fase
+
+| Fase | Nama Fase | Status | Catatan |
+| :--- | :--- | :---: | :--- |
+| **Fase 1** | Fondasi, Auth, RBAC & Seed Demo | **DONE** | DB SQLite ter-push & seeded, 6/6 unit test lulus, `npm run build` lulus (14 route). |
+| **Fase 2** | Campaign CRUD, Media Kit Sync & Pitching Flow | **DONE** | Campaign CRUD, Media Kit + YouTube Sync (mock fallback), Pitching (Zod discriminated), Pitch Review & Auto-MoU, 17/17 unit tests & build passed (20 routes). |
+| **Fase 3** | Unified Deal Room Interaktif & Deliverable Revision Loop | **DONE** | Deliverable CRUD, Draft/Live URL submit, Timestamped Revision Notes + Resolve loop, Live Verify auto-transition to `ready_for_finance` + payout queue; 23/23 unit tests & build passed (26 routes). |
+| **Fase 4** | Document Engine (PDF MoU/Invoice + QR), Finance & Polish | **DONE** | PDF MoU/Invoice + QR (`@react-pdf/renderer`, `qrcode`), Finance Issue Invoice & Mark Paid, Excel Export (`exceljs`), Recharts Analytics; 27/27 unit tests & build passed (30 routes). |
+
+---
+
+## 2. Detail Pekerjaan Selesai (Fase 1)
+
+### Infrastruktur & Konfigurasi
+- [x] Next.js 15.5.31 (App Router) + React 19 + TypeScript + Tailwind CSS v4
+- [x] Drizzle ORM + `@libsql/client` (SQLite lokal `file:./local.db`) — [drizzle.config.ts](../drizzle.config.ts), [src/server/db/index.ts](../src/server/db/index.ts)
+- [x] Vitest v3 unit test setup — [vitest.config.ts](../vitest.config.ts)
+- [x] Environment config — `.env` & `.env.example` (`DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_MODE`, `YOUTUBE_API_KEY`)
+- [x] Dokumentasi arsitektur & blueprint di `docs/`
+
+### Database Schema & Seed
+- [x] 9 Tabel SQLite di [src/server/db/schema.ts](../src/server/db/schema.ts):
+  `users`, `creator_profiles`, `campaigns`, `deals`, `deliverables`, `revision_notes`, `documents`, `payouts`, `activity_logs`
+- [x] Seeder idempoten di [src/server/db/seed.ts](../src/server/db/seed.ts):
+  - 4 akun demo (password: `dealforge123`):
+    - `creator@dealforge.dev` (`creator`)
+    - `manager@dealforge.dev` (`campaign_manager`)
+    - `brand@dealforge.dev` (`brand_admin`)
+    - `finance@dealforge.dev` (`finance`)
+  - 1 creator profile, 2 open campaigns, 3 deals (`deal_1` active, `deal_2` ready_for_finance, `deal_3` submitted), 3 deliverables, 2 timestamped revision notes, 2 verifiable MoU documents (`df-mou-9f81a2c4`, `df-mou-4e72b9d1`), 1 payout record, 4 activity logs.
+
+### Domain Logic, Auth & RBAC
+- [x] Workflow State Machine & Payout Calculator (Gross, PPh 2.5%, Net) — [src/modules/deals/state-machine.ts](../src/modules/deals/state-machine.ts)
+- [x] Formatter `formatIDR`, `formatCompactNumber`, `terbilangIDR` — [src/lib/format.ts](../src/lib/format.ts)
+- [x] JWT Cookie Session (`jose`) + `bcryptjs` + RBAC helpers — [src/server/auth/session.ts](../src/server/auth/session.ts)
+- [x] Edge RBAC Middleware — [src/middleware.ts](../src/middleware.ts)
+- [x] Auth API Routes: `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/auth/demo-switch`
+
+### UI & Routes (Read & Demo Navigation)
+- [x] Landing page (`/`) & Login + 1-Click Demo Role Switcher (`/login`)
+- [x] Shared shell & badges — [src/components/dashboard-shell.tsx](../src/components/dashboard-shell.tsx), [src/components/demo-role-switcher.tsx](../src/components/demo-role-switcher.tsx), [src/components/status-badge.tsx](../src/components/status-badge.tsx)
+- [x] 4 Role Dashboards: `/creator`, `/manager`, `/brand`, `/finance`
+- [x] Unified Deal Room (`/deals/[id]`) — read view lengkap dengan deliverables, revision notes, media kit snapshot, documents, payout, & activity timeline
+- [x] Public QR Document Verification (`/verify/[hash]`) — tanpa login
+
+---
+
+## 3. Catatan Teknis Penting untuk Agent Berikutnya
+
+1. **Production Build (`next build`)**:
+   - Script `build` sengaja menggunakan `next build` (tanpa `--turbopack`) dan `serverExternalPackages: ["@libsql/client", "@libsql/hrana-client", "libsql"]` di [next.config.ts](../next.config.ts) karena `next build --turbopack` di Next 15.5 gagal mem-parse file `LICENSE` pada `@libsql/hrana-client`.
+2. **Vitest & `@types/node`**:
+   - Gunakan `vitest@3` selama `@types/node` berada di `^20` (Vitest v5 meminta `@types/node >=22`).
+3. **Lucide Icons**:
+   - Versi `lucide-react` yang terpasang tidak menyertakan brand icons seperti `Youtube`; gunakan ikon generik (`PlayCircle`, `Video`, dll).
+4. **Perintah Verifikasi Wajib Setelah Perubahan**:
+   ```powershell
+   npm run db:push
+   npm run db:seed
+   npm test
+   npm run build
+   ```
+5. **Draft Pitch Privacy (2026-12-27 fix)**:
+   - Deals with status `draft` are visible ONLY to the creator who saved them. Enforced via `canViewDeal` / `filterVisibleDeals` in [src/modules/deals/visibility.ts](../src/modules/deals/visibility.ts).
+   - `getAllDealsWithContext(viewer)` now requires the session user and filters drafts; the Deal Room (`/deals/[id]`), document PDF route, deal review route, and add-deliverable route return 404 for drafts not owned by the viewer. Covered by [deal-visibility.test.ts](../tests/unit/deal-visibility.test.ts).
+
+---
+
+## 4. Antrean Pekerjaan Berikutnya (Next Phases)
+
+### Fase 2: Campaign CRUD, Media Kit Sync & Pitching Flow *(DONE)*
+- [x] API & UI **Create / Edit / Close Campaign** untuk `brand_admin` (`/brand`) — [route.ts](../src/app/api/campaigns/route.ts), [[id]/route.ts](../src/app/api/campaigns/[id]/route.ts), [brand-campaigns-manager.tsx](../src/components/brand-campaigns-manager.tsx)
+- [x] API & UI **Media Kit Editor + YouTube Data API v3 Sync** (dengan mock fallback jika `YOUTUBE_API_KEY` kosong) untuk `creator` — [youtube-sync.ts](../src/server/services/youtube-sync.ts), [media-kit/route.ts](../src/app/api/media-kit/route.ts), [sync-youtube/route.ts](../src/app/api/media-kit/sync-youtube/route.ts), [creator-media-kit-panel.tsx](../src/components/creator-media-kit-panel.tsx)
+- [x] API & UI **Submit Pitch** (Zod discriminated schema: `draft` vs `submitted` + auto-capture `mediaKitSnapshotJson`) dari halaman Explore Campaigns — [deals/schemas.ts](../src/modules/deals/schemas.ts), [deals/route.ts](../src/app/api/deals/route.ts), [deals/[id]/route.ts](../src/app/api/deals/[id]/route.ts), [creator-explore-campaigns.tsx](../src/components/creator-explore-campaigns.tsx)
+- [x] API & UI **Pitch Review & Negotiation** (`submitted` → `returned` dengan alasan / `rejected` / `active` oleh `brand_admin` yang otomatis menerbitkan dokumen MoU + nomor surat + `verifyHash` + `activity_logs`) — [numbering.ts](../src/modules/documents/numbering.ts), [review/route.ts](../src/app/api/deals/[id]/review/route.ts), [deal-review-panel.tsx](../src/components/deal-review-panel.tsx)
+- [x] Tambah unit test untuk validasi schema pitching & auto-document numbering — [phase2-domain.test.ts](../tests/unit/phase2-domain.test.ts) (17/17 unit tests passed)
+
+### Fase 3: Unified Deal Room Interaktif & Deliverable Revision Loop *(DONE)*
+- [x] API & UI tambah/edit deliverable pada deal `active` — [deals/[id]/deliverables/route.ts](../src/app/api/deals/[id]/deliverables/route.ts), [deliverables/[id]/route.ts](../src/app/api/deliverables/[id]/route.ts), [deal-deliverables-panel.tsx](../src/components/deal-deliverables-panel.tsx)
+- [x] Creator submit `draftUrl` (`pending` → `in_review`) dan `liveUrl` (`approved` → submit live proof) — [deliverables/[id]/submit/route.ts](../src/app/api/deliverables/[id]/submit/route.ts)
+- [x] Campaign Manager tambah **Timestamped Revision Notes** (`in_review` → `revision_requested`), Creator centang **Resolve** lalu resubmit (`revision_requested` → `in_review`) — [deliverables/[id]/notes/route.ts](../src/app/api/deliverables/[id]/notes/route.ts), [revision-notes/[id]/route.ts](../src/app/api/revision-notes/[id]/route.ts)
+- [x] Campaign Manager approve & verify live (`live_verified`); otomatis transisi deal ke `ready_for_finance` + buat record `payouts` saat semua deliverable `live_verified` — [deliverables/[id]/review/route.ts](../src/app/api/deliverables/[id]/review/route.ts), [phase3-deliverables.test.ts](../tests/unit/phase3-deliverables.test.ts) (23/23 unit tests passed)
+
+### Fase 4: Document Engine (PDF MoU/Invoice + QR), Finance & Polish *(DONE)*
+- [x] Install `@react-pdf/renderer`, `qrcode`, `@types/qrcode`, `exceljs`, `recharts`
+- [x] Endpoint download PDF **MoU** & **Invoice** (berisi nomor dokumen, *Terbilang*, PPh 2.5%, dan QR Code menuju `/verify/[hash]`) — [pdf-generator.tsx](../src/server/services/pdf-generator.tsx), [documents/[id]/pdf/route.ts](../src/app/api/documents/[id]/pdf/route.ts)
+- [x] Aksi Finance: terbitkan Invoice, input bukti transfer, konfirmasi `paid` — [issue-invoice/route.ts](../src/app/api/payouts/[dealId]/issue-invoice/route.ts), [pay/route.ts](../src/app/api/payouts/[dealId]/pay/route.ts), [finance-payout-manager.tsx](../src/components/finance-payout-manager.tsx)
+- [x] Ekspor laporan keuangan Excel (`exceljs`) + grafik analytics (`recharts`) — [finance/export/route.ts](../src/app/api/finance/export/route.ts), [analytics-charts.tsx](../src/components/analytics-charts.tsx), [finance/page.tsx](../src/app/(dashboard)/finance/page.tsx), [phase4-finance.test.ts](../tests/unit/phase4-finance.test.ts) (27/27 unit tests passed)
+- [ ] *(Opsional)* E2E test 4-role dengan Playwright
