@@ -19,6 +19,9 @@
   --warning: #b45309;
   --warning-soft: #fffbeb;
   --warning-border: #fcd34d;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-border: #fca5a5;
   --band-ink: #141413;
   --band-ink-surface: #1e1d1b;
   --band-ink-border: #33312d;
@@ -47,6 +50,9 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-warning-border: var(--warning-border);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
   --color-band-ink: var(--band-ink);
   --color-band-ink-surface: var(--band-ink-surface);
   --color-band-ink-border: var(--band-ink-border);
