@@ -19,10 +19,13 @@ This file is the primary rulebook for all AI agents working in this repository. 
 2. **During Implementation — Stay Verified & Branched**
    - Always create a dedicated Git branch (`feat/...`, `fix/...`, etc.) before starting any new feature or bug fix — never commit feature/fix work directly to `main`.
    - Follow the modular rules in `.agents/rules/` before modifying database, auth, domain logic, API/Server Actions, or UI.
-3. **End of Task — Verification Gate, Mandatory Commit & Handoff**
+3. **End of Task — Verification Gate, Mandatory Commit, Push & Pull Request**
    - Run the mandatory verification gate before committing or reporting completion (see Section 5).
    - Update `docs/PROGRESS.md` whenever a feature, checklist item, or phase is completed, or when a new technical constraint is discovered.
-   - **Mandatory Commit**: Once a feature or bug fix is complete and verified, you **must** commit the changes on its dedicated branch using **Conventional Commits** (`<type>(<scope>): <imperative summary>` in English) before reporting completion.
+   - **Mandatory Commit, Push & Pull Request**: Once a feature, bug fix, or scoped task is complete and verified, you **must**:
+     1. Commit the changes on its dedicated branch using **Conventional Commits** (`<type>(<scope>): <imperative summary>` in English).
+     2. Push the branch to `origin` (`git push -u origin <branch-name>`).
+     3. Open a Pull Request targeting `main` (without auto-merging) and share the PR URL in your final handoff.
 
 ---
 
@@ -85,4 +88,4 @@ Detailed rules are organized by domain under `.agents/rules/`:
 - `.agents/rules/02-domain-rbac-and-database.md` — 4-role RBAC, Drizzle schema conventions, workflow state machine, audit logs, and verifiable documents.
 - `.agents/rules/03-coding-standards-and-ui.md` — TypeScript/Zod v4 standards, Next.js App Router & React 19 UI conventions, and security hygiene.
 - `.agents/rules/04-anti-hallucination-and-verification.md` — Pre-coding checklist, forbidden patterns, testing standards, and handoff checklist.
-- `.agents/rules/05-git-workflow-and-commits.md` — Mandatory feature/fix branching policy and Conventional Commits specification.
+- `.agents/rules/05-git-workflow-and-commits.md` — Mandatory feature/fix branching policy, Conventional Commits specification, and push + Pull Request workflow.
