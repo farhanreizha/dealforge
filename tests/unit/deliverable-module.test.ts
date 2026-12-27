@@ -1,0 +1,410 @@
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  createDeliverableModule,
+  type DeliverableActor,
+} from "@/modules/deliverables";
+import {
+  activityLogs,
+  campaigns,
+  deals,
+  payouts,
+  users,
+} from "@/server/db/schema";
+import { createTestDb, type TestDbContext } from "../helpers/test-db";
+
+const FIXED_NOW = new Date("2026-06-20T12:00:00.000Z");
+
+const CREATOR: DeliverableActor = {
+  id: "usr_creator_1",
+  name: "Raka Tech",
+  role: "creator",
+};
+
+const OTHER_CREATOR: DeliverableActor = {
+  id: "usr_creator_2",
+  name: "Sinta Lifestyle",
+  role: "creator",
+};
+
+const MANAGER: DeliverableActor = {
+  id: "usr_manager_1",
+  name: "Dina Manager",
+  role: "campaign_manager",
+};
+
+const BRAND_ADMIN: DeliverableActor = {
+  id: "usr_brand_1",
+  name: "Nadia Brand",
+  role: "brand_admin",
+};
+
+describe("Deliverable module (in-memory SQLite)", () => {
+  let ctx: TestDbContext;
+
+  beforeEach(async () => {
+    ctx = await createTestDb();
+    const now = FIXED_NOW.toISOString();
+
+    await ctx.db.insert(users).values([
+      {
+        id: CREATOR.id,
+        name: CREATOR.name,
+        email: "creator1@dealforge.dev",
+        passwordHash: "hash",
+        role: CREATOR.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: OTHER_CREATOR.id,
+        name: OTHER_CREATOR.name,
+        email: "creator2@dealforge.dev",
+        passwordHash: "hash",
+        role: OTHER_CREATOR.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: MANAGER.id,
+        name: MANAGER.name,
+        email: "manager@dealforge.dev",
+        passwordHash: "hash",
+        role: MANAGER.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: BRAND_ADMIN.id,
+        name: BRAND_ADMIN.name,
+        email: "brand@dealforge.dev",
+        passwordHash: "hash",
+        role: BRAND_ADMIN.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    await ctx.db.insert(campaigns).values({
+      id: "cmp_1",
+      brandAdminId: BRAND_ADMIN.id,
+      brandName: "Kinetix",
+      title: "Q2 Launch",
+      category: "Tech",
+      brief: "Dedicated video + shorts cutdown.",
+      totalBudget: 25_000_000,
+      spentBudget: 10_000_000,
+      status: "open",
+      startDate: "2026-06-01",
+      endDate: "2026-07-01",
+      createdAt: now,
+    });
+
+    await ctx.db.insert(deals).values([
+      {
+        id: "deal_active",
+        code: "DF-2026-001",
+        campaignId: "cmp_1",
+        creatorId: CREATOR.id,
+        title: "Active Keyboard Sponsorship",
+        pitchSummary: "Full review plus YouTube Shorts.",
+        agreedAmount: 10_000_000,
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: "deal_draft",
+        code: "DF-2026-002",
+        campaignId: "cmp_1",
+        creatorId: CREATOR.id,
+        title: "Private Draft Deal",
+        pitchSummary: "",
+        agreedAmount: 0,
+        status: "draft",
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+  });
+
+  afterEach(() => {
+    ctx.close();
+  });
+
+  it("rejects unauthenticated actors across all 6 entry points", async () => {
+    const mod = createDeliverableModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    expect(await mod.createDeliverable(null, "deal_active", {})).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+    expect(await mod.updateDeliverable(null, "del_1", {})).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+    expect(await mod.submitDeliverableUrl(null, "del_1", {})).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+    expect(await mod.reviewDeliverable(null, "del_1", {})).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+    expect(await mod.addRevisionNote(null, "del_1", {})).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+    expect(await mod.toggleRevisionNote(null, "note_1", {})).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it("enforces Draft Privacy, role guards, and Creator ownership", async () => {
+    const mod = createDeliverableModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Draft privacy: reviewer cannot see draft deal when creating deliverable
+    const onDraft = await mod.createDeliverable(MANAGER, "deal_draft", {
+      type: "youtube_video",
+      title: "Hidden",
+      dueDate: "2026-07-01",
+    });
+    expect(onDraft).toMatchObject({ ok: false, code: "NOT_FOUND" });
+
+    // Creator cannot create deliverables
+    const creatorCreate = await mod.createDeliverable(CREATOR, "deal_active", {
+      type: "youtube_video",
+      title: "Not allowed",
+      dueDate: "2026-07-01",
+    });
+    expect(creatorCreate).toMatchObject({ ok: false, code: "FORBIDDEN" });
+
+    // Create valid deliverable as Manager
+    const created = await mod.createDeliverable(MANAGER, "deal_active", {
+      type: "youtube_video",
+      title: "Dedicated Keyboard Review",
+      dueDate: "2026-07-01",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const delId = created.data.deliverable.id;
+
+    // Non-owner creator cannot submit URLs
+    const wrongOwner = await mod.submitDeliverableUrl(OTHER_CREATOR, delId, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/v1",
+    });
+    expect(wrongOwner).toMatchObject({ ok: false, code: "FORBIDDEN" });
+
+    // Reviewer cannot submit URLs
+    const managerSubmit = await mod.submitDeliverableUrl(MANAGER, delId, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/v1",
+    });
+    expect(managerSubmit).toMatchObject({ ok: false, code: "FORBIDDEN" });
+  });
+
+  it("enforces the Unresolved Note Gate before resubmission and blocks non-owner note toggles", async () => {
+    const mod = createDeliverableModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    const created = await mod.createDeliverable(MANAGER, "deal_active", {
+      type: "youtube_video",
+      title: "Main Review Video",
+      dueDate: "2026-07-01",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const delId = created.data.deliverable.id;
+
+    // Edit metadata while pending
+    const edited = await mod.updateDeliverable(BRAND_ADMIN, delId, {
+      title: "Main Review Video (4K)",
+    });
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+    expect(edited.data.deliverable.title).toBe("Main Review Video (4K)");
+
+    // Submit draft -> request revision (creates note 1) + add standalone note 2
+    const submitted = await mod.submitDeliverableUrl(CREATOR, delId, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/v1",
+    });
+    expect(submitted.ok).toBe(true);
+
+    const rev = await mod.reviewDeliverable(MANAGER, delId, {
+      action: "request_revision",
+      timestampRef: "01:15",
+      comment: "Clarify the 2-year warranty terms.",
+    });
+    expect(rev.ok).toBe(true);
+    if (!rev.ok || !rev.data.note) return;
+    const note1Id = rev.data.note.id;
+
+    const note2 = await mod.addRevisionNote(BRAND_ADMIN, delId, {
+      timestampRef: "03:40",
+      comment: "Add pinned discount code callout.",
+    });
+    expect(note2.ok).toBe(true);
+    if (!note2.ok) return;
+    const note2Id = note2.data.note.id;
+
+    // Non-owner creator cannot toggle revision note
+    const badToggle = await mod.toggleRevisionNote(OTHER_CREATOR, note1Id, {
+      isResolved: true,
+    });
+    expect(badToggle).toMatchObject({ ok: false, code: "FORBIDDEN" });
+
+    // Resubmit blocked while 2 notes are open
+    const blockedTwo = await mod.submitDeliverableUrl(CREATOR, delId, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/v2",
+    });
+    expect(blockedTwo).toMatchObject({ ok: false, code: "CONFLICT" });
+    if (!blockedTwo.ok) {
+      expect(blockedTwo.message).toContain("2 open revision note(s)");
+    }
+
+    // Resolve note 1 -> still blocked by note 2
+    await mod.toggleRevisionNote(CREATOR, note1Id, { isResolved: true });
+    const blockedOne = await mod.submitDeliverableUrl(CREATOR, delId, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/v2",
+    });
+    expect(blockedOne).toMatchObject({ ok: false, code: "CONFLICT" });
+    if (!blockedOne.ok) {
+      expect(blockedOne.message).toContain("1 open revision note(s)");
+    }
+
+    // Resolve note 2 -> resubmit succeeds
+    await mod.toggleRevisionNote(CREATOR, note2Id, { isResolved: true });
+    const resubmitted = await mod.submitDeliverableUrl(CREATOR, delId, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/v2",
+    });
+    expect(resubmitted.ok).toBe(true);
+    if (!resubmitted.ok) return;
+    expect(resubmitted.data.deliverable.status).toBe("in_review");
+    expect(resubmitted.data.deliverable.draftUrl).toBe(
+      "https://drive.google.com/file/v2"
+    );
+  });
+
+  it("cascades to ready_for_finance + queues PPh 2.5% Payout only when all Deliverables are live_verified, and locks Revision Notes afterward", async () => {
+    const mod = createDeliverableModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Create 2 deliverables on deal_active
+    const d1Res = await mod.createDeliverable(MANAGER, "deal_active", {
+      type: "youtube_video",
+      title: "Main YouTube Review",
+      dueDate: "2026-07-01",
+    });
+    const d2Res = await mod.createDeliverable(MANAGER, "deal_active", {
+      type: "reels",
+      title: "IG Reels Cutdown",
+      dueDate: "2026-07-03",
+    });
+    expect(d1Res.ok && d2Res.ok).toBe(true);
+    if (!d1Res.ok || !d2Res.ok) return;
+    const d1Id = d1Res.data.deliverable.id;
+    const d2Id = d2Res.data.deliverable.id;
+
+    // Deliverable 1: draft -> add note -> approve -> live -> verify_live
+    await mod.submitDeliverableUrl(CREATOR, d1Id, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/d1-draft",
+    });
+    const noteRes = await mod.addRevisionNote(MANAGER, d1Id, {
+      timestampRef: "00:30",
+      comment: "Great intro pacing, approved as-is.",
+    });
+    expect(noteRes.ok).toBe(true);
+    if (!noteRes.ok) return;
+    const noteId = noteRes.data.note.id;
+
+    // Cannot submit live URL before approval
+    const prematureLive = await mod.submitDeliverableUrl(CREATOR, d1Id, {
+      kind: "live",
+      liveUrl: "https://youtube.com/watch?v=d1",
+    });
+    expect(prematureLive).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    await mod.reviewDeliverable(MANAGER, d1Id, { action: "approve" });
+
+    // Cannot verify_live before liveUrl is submitted
+    const verifyWithoutLive = await mod.reviewDeliverable(MANAGER, d1Id, {
+      action: "verify_live",
+    });
+    expect(verifyWithoutLive).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    await mod.submitDeliverableUrl(CREATOR, d1Id, {
+      kind: "live",
+      liveUrl: "https://youtube.com/watch?v=d1",
+    });
+
+    // Verify deliverable 1 -> Deal stays active because deliverable 2 is still pending
+    const v1 = await mod.reviewDeliverable(MANAGER, d1Id, {
+      action: "verify_live",
+    });
+    expect(v1.ok).toBe(true);
+    if (!v1.ok) return;
+    expect(v1.data.dealAdvancedToFinance).toBe(false);
+    expect(v1.data.payout).toBeNull();
+
+    // Verified deliverable cannot be edited
+    const editVerified = await mod.updateDeliverable(MANAGER, d1Id, {
+      title: "Cannot Change",
+    });
+    expect(editVerified).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // Deliverable 2: draft -> approve -> live -> verify_live -> triggers cascade
+    await mod.submitDeliverableUrl(CREATOR, d2Id, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/d2-draft",
+    });
+    await mod.reviewDeliverable(BRAND_ADMIN, d2Id, { action: "approve" });
+    await mod.submitDeliverableUrl(CREATOR, d2Id, {
+      kind: "live",
+      liveUrl: "https://instagram.com/reel/d2",
+    });
+
+    const v2 = await mod.reviewDeliverable(BRAND_ADMIN, d2Id, {
+      action: "verify_live",
+    });
+    expect(v2.ok).toBe(true);
+    if (!v2.ok) return;
+    expect(v2.data.dealAdvancedToFinance).toBe(true);
+    expect(v2.data.payout).toMatchObject({
+      grossAmount: 10_000_000,
+      taxAmount: 250_000,
+      netAmount: 9_750_000,
+      status: "pending",
+    });
+
+    // Confirm Deal is now ready_for_finance and 1 Payout row exists
+    const [dealRow] = await ctx.db
+      .select()
+      .from(deals)
+      .where(eq(deals.id, "deal_active"));
+    expect(dealRow.status).toBe("ready_for_finance");
+
+    const payoutRows = await ctx.db
+      .select()
+      .from(payouts)
+      .where(eq(payouts.dealId, "deal_active"));
+    expect(payoutRows).toHaveLength(1);
+
+    // Active-Deal Deliverable Lock: toggling a Revision Note after Deal leaves active is blocked
+    const lateToggle = await mod.toggleRevisionNote(CREATOR, noteId, {
+      isResolved: true,
+    });
+    expect(lateToggle).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // Verify DEAL_READY_FOR_FINANCE audit log written
+    const logs = await ctx.db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.dealId, "deal_active"));
+    expect(logs.map((l) => l.action)).toContain("DEAL_READY_FOR_FINANCE");
+  });
+});
