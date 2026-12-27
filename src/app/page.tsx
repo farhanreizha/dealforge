@@ -49,7 +49,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-surface text-ink">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-accent-foreground"
+        className="pointer-events-none fixed left-4 top-4 z-50 -translate-y-24 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground opacity-0 transition-transform focus:pointer-events-auto focus:translate-y-0 focus:opacity-100"
       >
         Skip to main content
       </a>
@@ -58,7 +58,7 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg font-bold text-ink"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg font-bold text-ink min-[1240px]:-ml-[46px]"
           >
             <span
               aria-hidden="true"
@@ -313,7 +313,7 @@ export default function HomePage() {
 
       <footer className="border-t border-border bg-surface-elevated">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-sm text-ink-muted sm:flex-row sm:items-center sm:px-6">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-[1240px]:-ml-[42px]">
             <span
               aria-hidden="true"
               className="flex h-8 w-8 items-center justify-center rounded-lg bg-band-ink font-display text-xs font-bold text-band-ink-foreground"

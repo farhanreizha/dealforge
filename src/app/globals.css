@@ -53,8 +53,8 @@
   --color-band-ink-foreground: var(--band-ink-foreground);
   --color-band-ink-muted: var(--band-ink-muted);
   --font-display: var(--font-bricolage);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-public-sans);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
 html {
