@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -17,118 +18,189 @@ import type { UserRole } from "@/server/db/schema";
 import { DEMO_VERIFY_PATH } from "@/lib/demo-constants";
 import { DemoRoleSwitcher } from "./demo-role-switcher";
 
-const ROLE_NAV: Record<
-  UserRole,
-  { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[]
-> = {
-  creator: [
-    { href: "/creator", label: "Creator Overview", icon: LayoutDashboard },
-    { href: "/deals/deal_1", label: "Active Deal Room", icon: Handshake },
-    { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
-  ],
-  campaign_manager: [
-    { href: "/manager", label: "Review Queue", icon: CheckCircle2 },
-    { href: "/deals/deal_1", label: "Active Deal Room", icon: Handshake },
-    { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
-  ],
-  brand_admin: [
-    { href: "/brand", label: "Brand Campaigns", icon: Briefcase },
-    { href: "/deals/deal_1", label: "Sample Deal Room", icon: Handshake },
-    { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
-  ],
-  finance: [
-    { href: "/finance", label: "Payout & Invoices", icon: Wallet },
-    { href: "/deals/deal_2", label: "Ready Payout Deal", icon: FileCheck2 },
-    { href: "/verify/df-mou-4e72b9d1", label: "Verify MoU (QR)", icon: ShieldCheck },
-  ],
-};
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  matchPrefix?: boolean;
+}
+
+function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
+  const creatorDealHref = activeDealHref ?? "/creator#deals";
+
+  const map: Record<UserRole, NavItem[]> = {
+    creator: [
+      { href: "/creator", label: "Creator Overview", icon: LayoutDashboard },
+      {
+        href: creatorDealHref,
+        label: activeDealHref ? "Active Deal Room" : "My Deals",
+        icon: Handshake,
+        matchPrefix: Boolean(activeDealHref),
+      },
+      { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
+    ],
+    campaign_manager: [
+      { href: "/manager", label: "Review Queue", icon: CheckCircle2 },
+      {
+        href: activeDealHref ?? "/deals/deal_1",
+        label: "Active Deal Room",
+        icon: Handshake,
+      },
+      { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
+    ],
+    brand_admin: [
+      { href: "/brand", label: "Brand Campaigns", icon: Briefcase },
+      {
+        href: activeDealHref ?? "/deals/deal_1",
+        label: "Sample Deal Room",
+        icon: Handshake,
+      },
+      { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
+    ],
+    finance: [
+      { href: "/finance", label: "Payout & Invoices", icon: Wallet },
+      {
+        href: activeDealHref ?? "/deals/deal_2",
+        label: "Ready Payout Deal",
+        icon: FileCheck2,
+      },
+      { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
+    ],
+  };
+
+  return map[role];
+}
 
 export function DashboardShell({
   user,
   title,
   subtitle,
+  activeDealHref,
   children,
 }: {
   user: SessionUser;
   title: string;
   subtitle: string;
+  activeDealHref?: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const navItems = ROLE_NAV[user.role];
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const navItems = getRoleNav(user.role, activeDealHref);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    setSigningOut(true);
+    setSignOutError(null);
+    try {
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        setSignOutError("Could not sign out. Please try again.");
+        setSigningOut(false);
+        return;
+      }
+      router.push("/login");
+      router.refresh();
+    } catch {
+      setSignOutError("Network error while signing out.");
+      setSigningOut(false);
+    }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+    <div className="min-h-screen bg-surface text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-accent-foreground"
+      >
+        Skip to main content
+      </a>
+
+      <DemoRoleSwitcher currentRole={user.role} variant="bar" />
+
+      <header className="border-b border-border bg-surface-elevated/95 backdrop-blur sm:sticky sm:top-0 sm:z-20">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 font-bold text-slate-900">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm text-white">
+            <Link
+              href="/"
+              className="flex min-h-11 items-center gap-2.5 font-display font-bold text-ink"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-band-ink font-display text-sm font-bold text-band-ink-foreground">
                 DF
               </span>
               <span className="text-lg tracking-tight">DealForge</span>
             </Link>
-            <span className="hidden rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 sm:inline">
+            <span className="hidden rounded-md border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-ink-secondary sm:inline">
               {user.organization}
             </span>
           </div>
 
-          <DemoRoleSwitcher currentRole={user.role} />
-
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <p className="text-sm font-semibold leading-tight">{user.name}</p>
-              <p className="text-xs text-slate-500 capitalize">
+              <p className="text-sm font-semibold leading-tight text-ink">
+                {user.name}
+              </p>
+              <p className="text-xs capitalize text-ink-muted">
                 {user.role.replace("_", " ")}
               </p>
             </div>
             <button
               type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              disabled={signingOut}
+              onClick={() => void handleLogout()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink-secondary transition hover:border-border-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
             >
               <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
-              Sign Out
+              {signingOut ? "Signing out..." : "Sign Out"}
             </button>
           </div>
         </div>
+        {signOutError && (
+          <div
+            role="alert"
+            className="border-t border-danger-border bg-danger-soft px-4 py-2 text-center text-xs font-medium text-danger"
+          >
+            {signOutError}
+          </div>
+        )}
       </header>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[220px_1fr]">
-        <aside className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                  isActive
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "text-slate-600 hover:bg-white hover:text-slate-900"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[224px_1fr]">
+        <aside>
+          <nav aria-label="Workspace navigation" className="space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                pathname === item.href ||
+                (item.matchPrefix && pathname.startsWith("/deals/"));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex min-h-11 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    isActive
+                      ? "bg-accent text-accent-foreground"
+                      : "text-ink-secondary hover:bg-surface-elevated hover:text-ink"
+                  }`}
+                >
+                  <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
         </aside>
 
-        <main className="space-y-6">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <main id="main-content" className="min-w-0 space-y-8">
+          <div className="border-b border-border pb-4">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {title}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">{subtitle}</p>
+            <p className="mt-1 max-w-2xl text-sm text-ink-secondary">
+              {subtitle}
+            </p>
           </div>
           {children}
         </main>

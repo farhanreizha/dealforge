@@ -1,36 +1,85 @@
 import { cn } from "@/lib/utils";
-import type { DealStatus, DeliverableStatus } from "@/server/db/schema";
+import type {
+  CampaignStatus,
+  DealStatus,
+  DeliverableStatus,
+} from "@/server/db/schema";
 
 const DEAL_STATUS_META: Record<
   DealStatus,
   { label: string; className: string }
 > = {
-  draft: { label: "Draft", className: "bg-slate-100 text-slate-700 border-slate-200" },
-  submitted: { label: "Submitted", className: "bg-blue-50 text-blue-700 border-blue-200" },
-  returned: { label: "Returned", className: "bg-amber-50 text-amber-700 border-amber-200" },
-  active: { label: "Active Production", className: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+  draft: {
+    label: "Draft",
+    className: "bg-surface-subtle text-ink-secondary border-border",
+  },
+  submitted: {
+    label: "Submitted",
+    className: "bg-accent-soft text-accent border-accent/25",
+  },
+  returned: {
+    label: "Returned",
+    className: "bg-warning-soft text-warning border-warning-border",
+  },
+  active: {
+    label: "Active Production",
+    className: "bg-accent-soft text-accent border-accent/30",
+  },
   ready_for_finance: {
     label: "Ready for Finance",
-    className: "bg-purple-50 text-purple-700 border-purple-200",
+    className: "bg-verified-soft text-verified border-verified-border",
   },
-  paid: { label: "Paid", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  rejected: { label: "Rejected", className: "bg-rose-50 text-rose-700 border-rose-200" },
+  paid: {
+    label: "Paid",
+    className: "bg-verified-soft text-verified border-verified-border",
+  },
+  rejected: {
+    label: "Rejected",
+    className: "bg-danger-soft text-danger border-danger-border",
+  },
 };
 
 const DELIVERABLE_STATUS_META: Record<
   DeliverableStatus,
   { label: string; className: string }
 > = {
-  pending: { label: "Pending Draft", className: "bg-slate-100 text-slate-700 border-slate-200" },
-  in_review: { label: "In Review", className: "bg-blue-50 text-blue-700 border-blue-200" },
+  pending: {
+    label: "Pending Draft",
+    className: "bg-surface-subtle text-ink-secondary border-border",
+  },
+  in_review: {
+    label: "In Review",
+    className: "bg-accent-soft text-accent border-accent/25",
+  },
   revision_requested: {
     label: "Revision Requested",
-    className: "bg-amber-50 text-amber-700 border-amber-200",
+    className: "bg-warning-soft text-warning border-warning-border",
   },
-  approved: { label: "Approved", className: "bg-teal-50 text-teal-700 border-teal-200" },
+  approved: {
+    label: "Approved",
+    className: "bg-verified-soft text-verified border-verified-border",
+  },
   live_verified: {
     label: "Live Verified",
-    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    className: "bg-verified-soft text-verified border-verified-border",
+  },
+};
+
+const CAMPAIGN_STATUS_META: Record<
+  CampaignStatus,
+  { label: string; className: string }
+> = {
+  open: {
+    label: "Open for Pitches",
+    className: "bg-verified-soft text-verified border-verified-border",
+  },
+  closed: {
+    label: "Closed",
+    className: "bg-surface-subtle text-ink-muted border-border",
+  },
+  archived: {
+    label: "Archived",
+    className: "bg-surface-subtle text-ink-muted border-border",
   },
 };
 
@@ -39,7 +88,7 @@ export function DealStatusBadge({ status }: { status: DealStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
         meta.className
       )}
     >
@@ -48,12 +97,30 @@ export function DealStatusBadge({ status }: { status: DealStatus }) {
   );
 }
 
-export function DeliverableStatusBadge({ status }: { status: DeliverableStatus }) {
+export function DeliverableStatusBadge({
+  status,
+}: {
+  status: DeliverableStatus;
+}) {
   const meta = DELIVERABLE_STATUS_META[status];
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        meta.className
+      )}
+    >
+      {meta.label}
+    </span>
+  );
+}
+
+export function CampaignStatusBadge({ status }: { status: CampaignStatus }) {
+  const meta = CAMPAIGN_STATUS_META[status];
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
         meta.className
       )}
     >
