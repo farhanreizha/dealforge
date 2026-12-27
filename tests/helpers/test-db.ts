@@ -66,6 +66,39 @@ const SCHEMA_STATEMENTS = [
     metadata_json TEXT NOT NULL DEFAULT '{}',
     issued_at TEXT NOT NULL
   );`,
+  `CREATE TABLE deliverables (
+    id TEXT PRIMARY KEY NOT NULL,
+    deal_id TEXT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    draft_url TEXT,
+    live_url TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    due_date TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );`,
+  `CREATE TABLE revision_notes (
+    id TEXT PRIMARY KEY NOT NULL,
+    deliverable_id TEXT NOT NULL REFERENCES deliverables(id) ON DELETE CASCADE,
+    author_id TEXT NOT NULL REFERENCES users(id),
+    timestamp_ref TEXT NOT NULL DEFAULT '00:00',
+    comment TEXT NOT NULL,
+    is_resolved INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );`,
+  `CREATE TABLE payouts (
+    id TEXT PRIMARY KEY NOT NULL,
+    deal_id TEXT NOT NULL UNIQUE REFERENCES deals(id) ON DELETE CASCADE,
+    finance_id TEXT REFERENCES users(id),
+    gross_amount INTEGER NOT NULL,
+    tax_amount INTEGER NOT NULL DEFAULT 0,
+    net_amount INTEGER NOT NULL,
+    proof_url TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    paid_at TEXT,
+    created_at TEXT NOT NULL
+  );`,
   `CREATE TABLE activity_logs (
     id TEXT PRIMARY KEY NOT NULL,
     deal_id TEXT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
