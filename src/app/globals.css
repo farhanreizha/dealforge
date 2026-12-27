@@ -1,24 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  --surface: #f8fafc;
+  --surface: #f7f6f2;
   --surface-elevated: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --ink: #0f172a;
-  --ink-secondary: #334155;
-  --ink-muted: #475569;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: #eef2ff;
+  --surface-subtle: #efece4;
+  --ink: #141413;
+  --ink-secondary: #3f3d38;
+  --ink-muted: #5c5952;
+  --border: #e5e2d9;
+  --border-strong: #78716c;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff6ff;
   --accent-foreground: #ffffff;
   --verified: #047857;
   --verified-soft: #ecfdf5;
-  --verified-border: #a7f3d0;
+  --verified-border: #6ee7b7;
   --warning: #b45309;
   --warning-soft: #fffbeb;
-  --warning-border: #fde68a;
+  --warning-border: #fcd34d;
+  --band-ink: #141413;
+  --band-ink-surface: #1e1d1b;
+  --band-ink-border: #33312d;
+  --band-ink-foreground: #f7f6f2;
+  --band-ink-muted: #b8b3a8;
 }
 
 @theme inline {
@@ -42,6 +47,12 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-warning-border: var(--warning-border);
+  --color-band-ink: var(--band-ink);
+  --color-band-ink-surface: var(--band-ink-surface);
+  --color-band-ink-border: var(--band-ink-border);
+  --color-band-ink-foreground: var(--band-ink-foreground);
+  --color-band-ink-muted: var(--band-ink-muted);
+  --font-display: var(--font-bricolage);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
