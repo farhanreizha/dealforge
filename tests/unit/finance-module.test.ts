@@ -1,0 +1,313 @@
+import ExcelJS from "exceljs";
+import { and, eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createFinanceModule, type FinanceActor } from "@/modules/finance";
+import {
+  activityLogs,
+  campaigns,
+  deals,
+  documents,
+  payouts,
+  users,
+} from "@/server/db/schema";
+import { createTestDb, type TestDbContext } from "../helpers/test-db";
+
+const FIXED_NOW = new Date("2026-06-25T15:00:00.000Z");
+
+const CREATOR: FinanceActor = {
+  id: "usr_creator_1",
+  name: "Raka Tech",
+  role: "creator",
+};
+
+const MANAGER: FinanceActor = {
+  id: "usr_manager_1",
+  name: "Dina Manager",
+  role: "campaign_manager",
+};
+
+const BRAND_ADMIN: FinanceActor = {
+  id: "usr_brand_1",
+  name: "Nadia Brand",
+  role: "brand_admin",
+};
+
+const FINANCE: FinanceActor = {
+  id: "usr_finance_1",
+  name: "Budi Finance",
+  role: "finance",
+};
+
+describe("Finance module (in-memory SQLite)", () => {
+  let ctx: TestDbContext;
+
+  beforeEach(async () => {
+    ctx = await createTestDb();
+    const now = FIXED_NOW.toISOString();
+
+    await ctx.db.insert(users).values([
+      {
+        id: CREATOR.id,
+        name: CREATOR.name,
+        email: "creator@dealforge.dev",
+        passwordHash: "hash",
+        role: CREATOR.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: MANAGER.id,
+        name: MANAGER.name,
+        email: "manager@dealforge.dev",
+        passwordHash: "hash",
+        role: MANAGER.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: BRAND_ADMIN.id,
+        name: BRAND_ADMIN.name,
+        email: "brand@dealforge.dev",
+        passwordHash: "hash",
+        role: BRAND_ADMIN.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: FINANCE.id,
+        name: FINANCE.name,
+        email: "finance@dealforge.dev",
+        passwordHash: "hash",
+        role: FINANCE.role,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+
+    await ctx.db.insert(campaigns).values({
+      id: "cmp_1",
+      brandAdminId: BRAND_ADMIN.id,
+      brandName: "Kinetix",
+      title: "Q2 Mechanical Keyboard Launch",
+      category: "Tech",
+      brief: "Dedicated video review.",
+      totalBudget: 20_000_000,
+      spentBudget: 12_000_000,
+      status: "open",
+      startDate: "2026-06-01",
+      endDate: "2026-07-01",
+      createdAt: now,
+    });
+
+    await ctx.db.insert(deals).values([
+      {
+        id: "deal_ready",
+        code: "DF-2026-001",
+        campaignId: "cmp_1",
+        creatorId: CREATOR.id,
+        title: "Ready for Payout Deal",
+        pitchSummary: "Verified sponsorship.",
+        agreedAmount: 10_000_000,
+        status: "ready_for_finance",
+        createdAt: "2026-06-20T10:00:00.000Z",
+        updatedAt: "2026-06-20T10:00:00.000Z",
+      },
+      {
+        id: "deal_active",
+        code: "DF-2026-002",
+        campaignId: "cmp_1",
+        creatorId: CREATOR.id,
+        title: "Still Active Deal",
+        pitchSummary: "In production.",
+        agreedAmount: 2_000_000,
+        status: "active",
+        createdAt: "2026-06-21T10:00:00.000Z",
+        updatedAt: "2026-06-21T10:00:00.000Z",
+      },
+      {
+        id: "deal_draft",
+        code: "DF-2026-003",
+        campaignId: "cmp_1",
+        creatorId: CREATOR.id,
+        title: "Creator Private Draft",
+        pitchSummary: "",
+        agreedAmount: 5_000_000,
+        status: "draft",
+        createdAt: "2026-06-22T10:00:00.000Z",
+        updatedAt: "2026-06-22T10:00:00.000Z",
+      },
+    ]);
+
+    await ctx.db.insert(payouts).values({
+      id: "pay_ready",
+      dealId: "deal_ready",
+      financeId: null,
+      grossAmount: 10_000_000,
+      taxAmount: 250_000,
+      netAmount: 9_750_000,
+      proofUrl: null,
+      status: "pending",
+      paidAt: null,
+      createdAt: "2026-06-20T10:00:00.000Z",
+    });
+  });
+
+  afterEach(() => {
+    ctx.close();
+  });
+
+  it("enforces authentication and RBAC across all 3 entry points", async () => {
+    const mod = createFinanceModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    expect(await mod.issueInvoice(null, "deal_ready")).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+    expect(await mod.confirmPayout(null, "deal_ready", {})).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+    expect(await mod.exportFinancialReport(null)).toMatchObject({
+      ok: false,
+      code: "UNAUTHORIZED",
+    });
+
+    // Only Finance can issue invoices or confirm payouts
+    expect(await mod.issueInvoice(BRAND_ADMIN, "deal_ready")).toMatchObject({
+      ok: false,
+      code: "FORBIDDEN",
+    });
+    expect(
+      await mod.confirmPayout(BRAND_ADMIN, "deal_ready", {
+        proofUrl: "https://bank.example/receipt/1",
+      })
+    ).toMatchObject({ ok: false, code: "FORBIDDEN" });
+
+    // Creator and Campaign Manager cannot export financial reports
+    expect(await mod.exportFinancialReport(CREATOR)).toMatchObject({
+      ok: false,
+      code: "FORBIDDEN",
+    });
+    expect(await mod.exportFinancialReport(MANAGER)).toMatchObject({
+      ok: false,
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("issues an Invoice idempotently without duplicating documents or INVOICE_ISSUED audit logs", async () => {
+    const mod = createFinanceModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Cannot issue invoice on an active deal
+    const onActive = await mod.issueInvoice(FINANCE, "deal_active");
+    expect(onActive).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // First call issues Invoice and moves payout pending -> invoiced
+    const first = await mod.issueInvoice(FINANCE, "deal_ready");
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+
+    expect(first.data.document.docType).toBe("invoice");
+    expect(first.data.document.docNumber).toBe("INV/DF/2026/06/0001");
+    expect(first.data.document.verifyHash).toMatch(/^df-inv-[0-9a-f]{8}$/);
+    expect(first.data.payout.status).toBe("invoiced");
+    expect(first.data.payout.financeId).toBe(FINANCE.id);
+
+    // Second call is strictly idempotent: same doc/payout, no extra audit log
+    const second = await mod.issueInvoice(FINANCE, "deal_ready");
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+
+    expect(second.data.document.id).toBe(first.data.document.id);
+    expect(second.data.payout.id).toBe(first.data.payout.id);
+
+    const invDocs = await ctx.db
+      .select()
+      .from(documents)
+      .where(
+        and(eq(documents.dealId, "deal_ready"), eq(documents.docType, "invoice"))
+      );
+    expect(invDocs).toHaveLength(1);
+
+    const logs = await ctx.db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.dealId, "deal_ready"));
+    expect(logs.map((l) => l.action)).toEqual(["INVOICE_ISSUED"]);
+  });
+
+  it("auto-issues an Invoice if needed during confirmPayout, marks Deal paid, and blocks double settlement", async () => {
+    const mod = createFinanceModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Rejects invalid proof URL
+    const badUrl = await mod.confirmPayout(FINANCE, "deal_ready", {
+      proofUrl: "javascript:alert(1)",
+    });
+    expect(badUrl).toMatchObject({ ok: false, code: "VALIDATION_ERROR" });
+
+    // Direct settlement without calling issueInvoice first auto-creates Invoice
+    const settled = await mod.confirmPayout(FINANCE, "deal_ready", {
+      proofUrl: "https://bank.example/receipt/trx-9901",
+      notes: "BCA transfer batch #42",
+    });
+    expect(settled.ok).toBe(true);
+    if (!settled.ok) return;
+
+    expect(settled.data.deal.status).toBe("paid");
+    expect(settled.data.payout.status).toBe("paid");
+    expect(settled.data.payout.proofUrl).toBe(
+      "https://bank.example/receipt/trx-9901"
+    );
+    expect(settled.data.payout.paidAt).toBe("2026-06-25T15:00:00.000Z");
+    expect(settled.data.document.docNumber).toBe("INV/DF/2026/06/0001");
+
+    // Double settlement is rejected
+    const repeat = await mod.confirmPayout(FINANCE, "deal_ready", {
+      proofUrl: "https://bank.example/receipt/trx-9902",
+    });
+    expect(repeat).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    const logs = await ctx.db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.dealId, "deal_ready"));
+    expect(logs.map((l) => l.action)).toEqual(["PAYOUT_CONFIRMED"]);
+  });
+
+  it("exports a 2-sheet Excel ledger excluding private draft Deals and computing PPh 2.5% totals", async () => {
+    const mod = createFinanceModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Issue invoice so invoice number appears in export
+    await mod.issueInvoice(FINANCE, "deal_ready");
+
+    const exported = await mod.exportFinancialReport(BRAND_ADMIN);
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+
+    expect(exported.data.filename).toBe(
+      "DealForge-Financial-Report-2026-06-25.xlsx"
+    );
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(Buffer.from(exported.data.buffer) as unknown as ArrayBuffer);
+
+    const ledger = wb.getWorksheet("Payouts & Deals Ledger");
+    const budgets = wb.getWorksheet("Campaign Budgets");
+    expect(ledger).toBeDefined();
+    expect(budgets).toBeDefined();
+    if (!ledger || !budgets) return;
+
+    // Header + 2 visible deals (draft excluded!) + TOTAL row = 4 rows
+    expect(ledger.rowCount).toBe(4);
+    const totalRow = ledger.getRow(4);
+    expect(totalRow.getCell(1).value).toBe("TOTAL");
+    expect(totalRow.getCell(2).value).toBe("2 Deal(s)");
+    expect(totalRow.getCell(6).value).toBe(12_000_000); // Gross
+    expect(totalRow.getCell(7).value).toBe(300_000); // PPh 2.5%
+    expect(totalRow.getCell(8).value).toBe(11_700_000); // Net
+
+    // Campaign budget sheet: header + 1 campaign = 2 rows, 60% utilization
+    expect(budgets.rowCount).toBe(2);
+    expect(budgets.getRow(2).getCell(7).value).toBe(8_000_000); // Remaining
+    expect(budgets.getRow(2).getCell(8).value).toBe(60); // Utilization %
+  });
+});

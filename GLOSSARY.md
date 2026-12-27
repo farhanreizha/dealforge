@@ -15,6 +15,9 @@ Shared domain terms used across code, tests, and architecture reviews. When nami
 - **Deliverable**: A concrete content obligation (`youtube_video`, `reels`, `tiktok`, `story`, `blog`) attached to an `active` **Deal**, progressing through `pending -> in_review <-> revision_requested -> approved -> live_verified`.
 - **Revision Note**: A timestamped feedback item (`MM:SS` or `HH:MM:SS`) attached to a **Deliverable** while `in_review` or `revision_requested`, with an `isResolved` flag toggled by the assigned **Creator** or a reviewer.
 - **Payout**: The settlement record queued for **Finance** (`pending -> invoiced -> paid`) with gross amount, 2.5% PPh tax withholding, and net amount.
+- **Invoice**: A verifiable financial settlement document (`docType: "invoice"`) issued by **Finance** with a sequential `docNumber` (`INV/DF/YYYY/MM/NNNN`), public `verifyHash` (`df-inv-...`), and gross/PPh/net breakdown.
+- **Payout Settlement**: The **Finance** action confirming transfer proof (`proofUrl`), ensuring an **Invoice** exists, marking the **Payout** and **Deal** as `paid`, and writing `PAYOUT_CONFIRMED`.
+- **Financial Ledger Export**: A two-sheet Excel (`.xlsx`) workbook generated for **Finance** or **Brand Admin** containing the Deals & Payouts Ledger (visible deals only) and Campaign Budget Utilization.
 
 ## Rules & Invariants
 
@@ -23,6 +26,7 @@ Shared domain terms used across code, tests, and architecture reviews. When nami
 - **Active-Deal Deliverable Lock**: All **Deliverable** and **Revision Note** mutations (including resolving or reopening a **Revision Note**) are only permitted while the parent **Deal** is in `active` status.
 - **Unresolved Note Gate**: A **Creator** cannot resubmit a `revision_requested` **Deliverable** until every attached **Revision Note** is marked `isResolved: true`.
 - **Live Verification Cascade**: When a reviewer marks a **Deliverable** `live_verified` (requiring a submitted `liveUrl`) and all **Deliverables** on the **Deal** are `live_verified`, the **Deal** atomically transitions to `ready_for_finance` and a `pending` **Payout** is idempotently queued with 2.5% PPh math.
+- **Idempotent Invoice Issuance**: Issuing an **Invoice** for a **Deal** that already has an **Invoice** and is already `invoiced` or `paid` returns the existing **Invoice** and **Payout** without creating duplicate documents or duplicate `INVOICE_ISSUED` audit logs.
 
 ## Roles
 
