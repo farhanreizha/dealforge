@@ -2,13 +2,15 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { resolvePostAuthRedirect } from "@/modules/auth/redirect";
 import { db } from "@/server/db";
 import { users } from "@/server/db/schema";
-import { ROLE_HOME_PATH, setSessionCookie } from "@/server/auth/session";
+import { setSessionCookie } from "@/server/auth/session";
 
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
+  next: z.string().optional(),
 });
 
 export async function POST(req: Request) {
@@ -16,7 +18,10 @@ export async function POST(req: Request) {
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: "Email atau password tidak valid." },
+      {
+        error:
+          "Enter a valid email address and a password of at least 6 characters.",
+      },
       { status: 400 }
     );
   }
@@ -29,14 +34,17 @@ export async function POST(req: Request) {
 
   if (!user) {
     return NextResponse.json(
-      { error: "Akun tidak ditemukan." },
+      { error: "Invalid email or password." },
       { status: 401 }
     );
   }
 
   const valid = await bcrypt.compare(parsed.data.password, user.passwordHash);
   if (!valid) {
-    return NextResponse.json({ error: "Password salah." }, { status: 401 });
+    return NextResponse.json(
+      { error: "Invalid email or password." },
+      { status: 401 }
+    );
   }
 
   await setSessionCookie({
@@ -49,7 +57,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     ok: true,
-    redirectTo: ROLE_HOME_PATH[user.role],
+    redirectTo: resolvePostAuthRedirect(user.role, parsed.data.next),
     user: {
       id: user.id,
       name: user.name,

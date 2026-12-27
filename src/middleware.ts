@@ -1,18 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { ROLE_ROUTE_MAP } from "@/modules/auth/redirect";
 import {
   ROLE_HOME_PATH,
   SESSION_COOKIE_NAME,
   verifySessionToken,
 } from "@/server/auth/session";
-import type { UserRole } from "@/server/db/schema";
 
-const ROLE_ROUTE_MAP: Record<string, UserRole[]> = {
-  "/creator": ["creator"],
-  "/manager": ["campaign_manager"],
-  "/brand": ["brand_admin"],
-  "/finance": ["finance"],
-  "/deals": ["creator", "campaign_manager", "brand_admin", "finance"],
-};
+function buildLoginRedirectUrl(request: NextRequest): URL {
+  const loginUrl = new URL("/login", request.url);
+  const nextPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+  loginUrl.searchParams.set("next", nextPath);
+  return loginUrl;
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -27,12 +26,12 @@ export async function middleware(request: NextRequest) {
 
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!token) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(buildLoginRedirectUrl(request));
   }
 
   const user = await verifySessionToken(token);
   if (!user) {
-    const res = NextResponse.redirect(new URL("/login", request.url));
+    const res = NextResponse.redirect(buildLoginRedirectUrl(request));
     res.cookies.delete(SESSION_COOKIE_NAME);
     return res;
   }

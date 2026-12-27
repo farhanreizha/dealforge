@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { resolvePostAuthRedirect } from "@/modules/auth/redirect";
 import { db } from "@/server/db";
 import { USER_ROLES, users } from "@/server/db/schema";
-import { ROLE_HOME_PATH, setSessionCookie } from "@/server/auth/session";
+import { setSessionCookie } from "@/server/auth/session";
 
 const switchSchema = z.object({
   role: z.enum(USER_ROLES),
+  next: z.string().optional(),
 });
 
 export async function POST(req: Request) {
@@ -20,7 +22,10 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = switchSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Role tidak valid." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid demo role selected." },
+      { status: 400 }
+    );
   }
 
   const [user] = await db
@@ -31,7 +36,10 @@ export async function POST(req: Request) {
 
   if (!user) {
     return NextResponse.json(
-      { error: "Akun demo belum di-seed. Jalankan npm run db:seed." },
+      {
+        error:
+          "Demo account is not seeded. Run npm run db:seed or contact the workspace admin.",
+      },
       { status: 404 }
     );
   }
@@ -46,7 +54,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({
     ok: true,
-    redirectTo: ROLE_HOME_PATH[user.role],
+    redirectTo: resolvePostAuthRedirect(user.role, parsed.data.next),
     user: {
       id: user.id,
       name: user.name,
