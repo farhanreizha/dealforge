@@ -413,7 +413,7 @@ export default async function DealRoomPage({
                   },
                 ]}
               />
-              <p className="mt-3 text-xs leading-relaxed text-ink-muted">
+              <p className="mt-3 text-xs leading-relaxed text-pretty text-ink-muted">
                 {payoutSummary.isPersisted
                   ? "Amounts reflect the locked Finance payout ledger record."
                   : "Projected net payout once all deliverables pass Live Verification."}

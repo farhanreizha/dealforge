@@ -103,7 +103,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "rounded-xl border border-dashed border-border bg-surface px-4 py-8 text-center",
+        "border-t border-border/70 px-4 py-7 text-center",
         className
       )}
     >
