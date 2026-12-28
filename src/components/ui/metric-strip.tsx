@@ -26,21 +26,21 @@ export function MetricStrip({
   return (
     <dl
       className={cn(
-        "grid divide-x divide-border overflow-hidden rounded-xl border border-border bg-surface",
+        "grid divide-x divide-border border-t border-border pt-3.5",
         COLUMN_CLASSES[columns],
         className
       )}
     >
       {items.map((item) => (
-        <div key={item.label} className="px-3 py-2.5 text-center">
-          <dd className="font-mono text-sm font-bold tabular-nums text-ink sm:text-base">
+        <div key={item.label} className="px-2.5 text-center first:pl-0 last:pr-0">
+          <dd className="font-mono text-base font-bold tabular-nums text-ink sm:text-lg">
             {item.value}
           </dd>
-          <dt className="mt-0.5 text-[11px] font-medium text-ink-muted">
+          <dt className="mt-0.5 text-xs font-medium text-ink-muted">
             {item.label}
           </dt>
           {item.hint && (
-            <p className="mt-0.5 text-[10px] text-ink-muted">{item.hint}</p>
+            <p className="mt-0.5 text-xs text-ink-muted">{item.hint}</p>
           )}
         </div>
       ))}

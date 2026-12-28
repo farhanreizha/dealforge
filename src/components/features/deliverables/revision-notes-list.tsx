@@ -53,16 +53,14 @@ export function RevisionNotesList({
         )}
       </div>
 
-      <ul className="space-y-2">
+      <ul className="divide-y divide-border/70">
         {notes.map((note) => {
           const isToggling = togglingNoteId === note.id;
           return (
             <li
               key={note.id}
-              className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-xs ${
-                note.isResolved
-                  ? "border-verified-border bg-verified-soft/55 text-ink-secondary"
-                  : "border-warning-border bg-warning-soft/75 text-ink"
+              className={`flex items-start gap-2.5 py-2.5 text-xs first:pt-1 last:pb-0 ${
+                note.isResolved ? "text-ink-secondary" : "text-ink"
               }`}
             >
               {canToggleNotes && (
@@ -76,7 +74,7 @@ export function RevisionNotesList({
                       : `Mark note at ${note.timestampRef} as resolved`
                   }
                   onClick={() => void handleToggle(note)}
-                  className="-m-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-elevated/70 hover:text-verified disabled:opacity-50 sm:min-h-9 sm:min-w-9"
+                  className="-m-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-subtle hover:text-verified disabled:opacity-50 sm:min-h-9 sm:min-w-9"
                 >
                   {note.isResolved ? (
                     <CheckCircle2
@@ -106,7 +104,7 @@ export function RevisionNotesList({
                 >
                   {note.comment}
                 </p>
-                <p className="mt-1 text-[11px] text-ink-muted">
+                <p className="mt-1 text-xs text-ink-muted">
                   — {note.authorName} · {note.isResolved ? "Resolved" : "Open"}
                 </p>
               </div>

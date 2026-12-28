@@ -210,7 +210,7 @@ export default async function DealRoomPage({
               <p className="mt-0.5 font-mono text-2xl font-bold tabular-nums text-ink">
                 {formatIDR(deal.agreedAmount)}
               </p>
-              <p className="mt-0.5 text-[11px] italic text-ink-muted">
+              <p className="mt-1 text-xs italic text-ink-muted">
                 <span lang="id">{terbilangIDR(deal.agreedAmount)}</span>
               </p>
             </div>
@@ -318,7 +318,7 @@ export default async function DealRoomPage({
                 }
                 subtitle="PDF contracts and invoices with public QR verification."
               />
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 divide-y divide-border">
                 {deal.documents.length === 0 ? (
                   <EmptyState
                     title="No documents issued yet"
@@ -328,7 +328,7 @@ export default async function DealRoomPage({
                   deal.documents.map((doc) => (
                     <div
                       key={doc.id}
-                      className="rounded-xl border border-verified-border bg-verified-soft/70 p-3.5 text-xs"
+                      className="py-3.5 text-xs first:pt-0 last:pb-0"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-1">
@@ -340,7 +340,7 @@ export default async function DealRoomPage({
                               {doc.docNumber}
                             </span>
                           </div>
-                          <p className="font-mono text-[11px] text-verified">
+                          <p className="font-mono text-xs text-verified">
                             Verification ID: {doc.verifyHash}
                           </p>
                         </div>
@@ -413,7 +413,7 @@ export default async function DealRoomPage({
                   },
                 ]}
               />
-              <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
+              <p className="mt-3 text-xs leading-relaxed text-ink-muted">
                 {payoutSummary.isPersisted
                   ? "Amounts reflect the locked Finance payout ledger record."
                   : "Projected net payout once all deliverables pass Live Verification."}

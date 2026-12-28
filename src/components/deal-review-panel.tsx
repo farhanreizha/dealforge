@@ -329,7 +329,7 @@ export function DealReviewPanel({
                 e.preventDefault();
                 void handleReview("active");
               }}
-              className="rounded-xl border border-verified-border bg-verified-soft/70 p-4"
+              className="rounded-lg bg-verified-soft/75 p-4"
             >
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <FormField

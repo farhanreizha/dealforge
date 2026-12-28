@@ -55,7 +55,7 @@ export function Timeline({ items, className }: TimelineProps) {
               </p>
             )}
             {item.meta && (
-              <p className="mt-1 text-[11px] text-ink-muted">{item.meta}</p>
+              <p className="mt-1 text-xs text-ink-muted">{item.meta}</p>
             )}
           </div>
         </li>

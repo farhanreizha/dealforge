@@ -209,7 +209,7 @@ export function DashboardShell({
 
         <main id="main-content" className="min-w-0 space-y-8">
           <div className="border-b border-border pb-4">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-balance text-ink sm:text-3xl">
               {title}
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-ink-secondary">

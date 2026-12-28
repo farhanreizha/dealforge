@@ -275,7 +275,7 @@ export function DeliverableCard({
     : null;
 
   return (
-    <article className="rounded-xl border border-border bg-surface p-4">
+    <article className="py-5 first:pt-4 last:pb-0">
       {isEditing ? (
         <form onSubmit={(e) => void handleSaveEdit(e)} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -543,7 +543,7 @@ export function DeliverableCard({
             </Button>
           </div>
 
-          <div className="rounded-xl border border-warning-border bg-warning-soft/75 p-3">
+          <div className="rounded-lg bg-warning-soft/75 p-3">
             <TimestampNoteForm
               idPrefix={`revision-${del.id}`}
               heading="Or Request Revision with Timestamped Note"
