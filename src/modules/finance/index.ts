@@ -17,11 +17,8 @@ export type {
   IssueInvoiceResult,
   PayoutRecord,
 } from "@/modules/finance/finance-module";
-export { calculatePayout } from "@/modules/deals/state-machine";
-export {
-  confirmPayoutSchema,
-  type ConfirmPayoutInput,
-} from "@/modules/finance/schemas";
+export { calculatePayout, type PayoutCalculation } from "@/modules/finance/payout";
+export type { ConfirmPayoutInput } from "@/modules/finance/schemas";
 
 /** Default production Finance module wired to the singleton SQLite database. */
 export const financeModule = createFinanceModule({ db });

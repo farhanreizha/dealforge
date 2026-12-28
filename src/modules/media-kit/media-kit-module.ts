@@ -1,42 +1,30 @@
-import crypto from "crypto";
 import { eq } from "drizzle-orm";
 import {
   syncYouTubeSchema,
   updateMediaKitSchema,
 } from "@/modules/media-kit/schemas";
-import type { SessionUser } from "@/server/auth/session";
+import {
+  fail,
+  generateEntityId,
+  ok,
+  validationFail,
+  type ModuleActor,
+  type ModuleError,
+  type ModuleErrorCode,
+  type ModuleOk,
+  type ModuleResult,
+} from "@/modules/shared";
 import type { DealForgeDb } from "@/server/db";
 import { creatorProfiles } from "@/server/db/schema";
 import type { YouTubeSyncResult } from "@/server/services/youtube-sync";
 
 export type CreatorProfileRecord = typeof creatorProfiles.$inferSelect;
 
-/**
- * Minimal caller identity required by the Media Kit module.
- * SessionUser is structurally assignable without conversion.
- */
-export type MediaKitActor = Pick<SessionUser, "id" | "name" | "role">;
-
-export type MediaKitErrorCode =
-  | "UNAUTHORIZED"
-  | "VALIDATION_ERROR"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "CONFLICT";
-
-export interface MediaKitError {
-  ok: false;
-  code: MediaKitErrorCode;
-  message: string;
-  details?: Record<string, string[] | undefined>;
-}
-
-export interface MediaKitOk<T> {
-  ok: true;
-  data: T;
-}
-
-export type MediaKitResult<T> = MediaKitOk<T> | MediaKitError;
+export type MediaKitActor = ModuleActor;
+export type MediaKitErrorCode = ModuleErrorCode;
+export type MediaKitError = ModuleError;
+export type MediaKitOk<T> = ModuleOk<T>;
+export type MediaKitResult<T> = ModuleResult<T>;
 
 export type GetMediaKitResult = MediaKitResult<{
   profile: CreatorProfileRecord | null;
@@ -86,14 +74,6 @@ export interface MediaKitModule {
   ): Promise<SyncYouTubeResult>;
 }
 
-function fail(
-  code: MediaKitErrorCode,
-  message: string,
-  details?: Record<string, string[] | undefined>
-): MediaKitError {
-  return details ? { ok: false, code, message, details } : { ok: false, code, message };
-}
-
 export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
   const { db, youtubeStats } = deps;
 
@@ -116,7 +96,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
       }
 
       const profile = await findProfile(actor.id);
-      return { ok: true, data: { profile: profile ?? null } };
+      return ok({ profile: profile ?? null });
     },
 
     async saveMediaKit(actor, input) {
@@ -129,11 +109,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
 
       const parsed = updateMediaKitSchema.safeParse(input);
       if (!parsed.success) {
-        return fail(
-          "VALIDATION_ERROR",
-          "Validation failed",
-          parsed.error.flatten().fieldErrors
-        );
+        return validationFail(parsed.error);
       }
 
       return db.transaction(async (tx) => {
@@ -151,7 +127,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
           const [created] = await tx
             .insert(creatorProfiles)
             .values({
-              id: `cp_${crypto.randomUUID().slice(0, 8)}`,
+              id: generateEntityId("cp"),
               userId: actor.id,
               niche: parsed.data.niche,
               bio: parsed.data.bio ?? "",
@@ -165,7 +141,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
             })
             .returning();
 
-          return { ok: true, data: { profile: created, created: true } };
+          return ok({ profile: created, created: true });
         }
 
         const [updated] = await tx
@@ -190,7 +166,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
           .where(eq(creatorProfiles.id, existing.id))
           .returning();
 
-        return { ok: true, data: { profile: updated, created: false } };
+        return ok({ profile: updated, created: false });
       });
     },
 
@@ -204,11 +180,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
 
       const parsed = syncYouTubeSchema.safeParse(input);
       if (!parsed.success) {
-        return fail(
-          "VALIDATION_ERROR",
-          "Invalid sync parameters",
-          parsed.error.flatten().fieldErrors
-        );
+        return validationFail(parsed.error, "Invalid sync parameters");
       }
 
       // Network call happens outside any transaction.
@@ -230,7 +202,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
           const [created] = await tx
             .insert(creatorProfiles)
             .values({
-              id: `cp_${crypto.randomUUID().slice(0, 8)}`,
+              id: generateEntityId("cp"),
               userId: actor.id,
               niche: "Content Creator",
               bio: "",
@@ -244,7 +216,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
             })
             .returning();
 
-          return { ok: true, data: { profile: created, source: stats.source } };
+          return ok({ profile: created, source: stats.source });
         }
 
         const [updated] = await tx
@@ -260,7 +232,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
           .where(eq(creatorProfiles.id, existing.id))
           .returning();
 
-        return { ok: true, data: { profile: updated, source: stats.source } };
+        return ok({ profile: updated, source: stats.source });
       });
     },
   };

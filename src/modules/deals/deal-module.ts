@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import { eq, like, sql } from "drizzle-orm";
 import {
   pitchSubmissionSchema,
@@ -17,10 +16,20 @@ import {
   getDealCodePrefix,
   getUniqueConstraintMessage,
 } from "@/modules/documents/numbering";
-import type { SessionUser } from "@/server/auth/session";
+import {
+  fail,
+  generateEntityId,
+  ok,
+  recordActivityLog,
+  validationFail,
+  type ModuleActor,
+  type ModuleError,
+  type ModuleErrorCode,
+  type ModuleOk,
+  type ModuleResult,
+} from "@/modules/shared";
 import type { DealForgeDb } from "@/server/db";
 import {
-  activityLogs,
   campaigns,
   creatorProfiles,
   deals,
@@ -30,32 +39,11 @@ import {
 export type DealRecord = typeof deals.$inferSelect;
 export type DocumentRecord = typeof documents.$inferSelect;
 
-/**
- * Minimal caller identity required by the Deal module.
- * SessionUser is structurally assignable without conversion.
- */
-export type DealActor = Pick<SessionUser, "id" | "name" | "role">;
-
-export type DealErrorCode =
-  | "UNAUTHORIZED"
-  | "VALIDATION_ERROR"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "CONFLICT";
-
-export interface DealError {
-  ok: false;
-  code: DealErrorCode;
-  message: string;
-  details?: Record<string, string[] | undefined>;
-}
-
-export interface DealOk<T> {
-  ok: true;
-  data: T;
-}
-
-export type DealResult<T> = DealOk<T> | DealError;
+export type DealActor = ModuleActor;
+export type DealErrorCode = ModuleErrorCode;
+export type DealError = ModuleError;
+export type DealOk<T> = ModuleOk<T>;
+export type DealResult<T> = ModuleResult<T>;
 
 export type CreatePitchResult = DealResult<{ deal: DealRecord }>;
 export type RevisePitchResult = DealResult<{ deal: DealRecord }>;
@@ -101,14 +89,6 @@ export interface DealModule {
   ): Promise<ReviewDealResult>;
 }
 
-function fail(
-  code: DealErrorCode,
-  message: string,
-  details?: Record<string, string[] | undefined>
-): DealError {
-  return details ? { ok: false, code, message, details } : { ok: false, code, message };
-}
-
 function buildMediaKitSnapshot(
   profile: typeof creatorProfiles.$inferSelect | undefined,
   capturedAt: string
@@ -139,11 +119,7 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
 
       const parsed = pitchSubmissionSchema.safeParse(input);
       if (!parsed.success) {
-        return fail(
-          "VALIDATION_ERROR",
-          "Validation failed",
-          parsed.error.flatten().fieldErrors
-        );
+        return validationFail(parsed.error);
       }
 
       const nowDate = getNow();
@@ -186,7 +162,7 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
         let inserted: DealRecord | undefined;
         const maxInsertAttempts = 5;
         for (let attempt = 0; attempt < maxInsertAttempts; attempt++) {
-          const dealId = `deal_${crypto.randomUUID().slice(0, 8)}`;
+          const dealId = generateEntityId("deal");
           const code = generateDealCode(nextSeq, nowDate);
           try {
             const [row] = await tx
@@ -225,8 +201,7 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
           throw new Error("Unable to allocate unique deal code");
         }
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: inserted.id,
           actorId: actor.id,
           action:
@@ -235,14 +210,14 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
             parsed.data.mode === "submitted"
               ? `Creator submitted pitch "${inserted.title}" with immutable Media Kit snapshot.`
               : `Creator saved draft pitch "${inserted.title}".`,
-          payloadJson: JSON.stringify({
+          payload: {
             agreedAmount: inserted.agreedAmount,
             status: inserted.status,
-          }),
+          },
           createdAt: nowIso,
         });
 
-        return { ok: true, data: { deal: inserted } };
+        return ok({ deal: inserted });
       });
     },
 
@@ -276,11 +251,7 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
 
         const parsed = updatePitchSchema.safeParse(input);
         if (!parsed.success) {
-          return fail(
-            "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         const targetStatus = parsed.data.mode;
@@ -349,8 +320,7 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
           .where(eq(deals.id, existing.id))
           .returning();
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: existing.id,
           actorId: actor.id,
           action:
@@ -363,15 +333,15 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
             targetStatus === "submitted"
               ? `Creator submitted revised pitch (${updated.title}) with refreshed Media Kit snapshot.`
               : "Creator updated pitch draft details.",
-          payloadJson: JSON.stringify({
+          payload: {
             previousStatus: existing.status,
             nextStatus,
             agreedAmount: updated.agreedAmount,
-          }),
+          },
           createdAt: nowIso,
         });
 
-        return { ok: true, data: { deal: updated } };
+        return ok({ deal: updated });
       });
     },
 
@@ -396,11 +366,7 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
 
         const parsed = reviewDealSchema.safeParse(input);
         if (!parsed.success) {
-          return fail(
-            "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         const targetStatus = parsed.data.decision;
@@ -473,29 +439,27 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
 
           issuedDocument = createdDoc;
 
-          await tx.insert(activityLogs).values({
-            id: `log_${crypto.randomUUID().slice(0, 8)}`,
+          await recordActivityLog(tx, {
             dealId: existing.id,
             actorId: actor.id,
             action: "DEAL_LOCKED_MOU_ISSUED",
             summary: `Brand Admin locked deal and automatically issued MoU ${createdDoc.docNumber} (verify: ${createdDoc.verifyHash}).`,
-            payloadJson: JSON.stringify({
+            payload: {
               agreedAmount: finalAmount,
               docNumber: createdDoc.docNumber,
               verifyHash: createdDoc.verifyHash,
-            }),
+            },
             createdAt: nowIso,
           });
         } else if (parsed.data.decision === "returned") {
-          await tx.insert(activityLogs).values({
-            id: `log_${crypto.randomUUID().slice(0, 8)}`,
+          await recordActivityLog(tx, {
             dealId: existing.id,
             actorId: actor.id,
             action: "PITCH_RETURNED",
             summary: `Returned pitch to creator for revision: ${parsed.data.returnReason}`,
-            payloadJson: JSON.stringify({
+            payload: {
               returnReason: parsed.data.returnReason,
-            }),
+            },
             createdAt: nowIso,
           });
         } else if (parsed.data.decision === "rejected") {
@@ -509,8 +473,7 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
               .where(eq(campaigns.id, existing.campaignId));
           }
 
-          await tx.insert(activityLogs).values({
-            id: `log_${crypto.randomUUID().slice(0, 8)}`,
+          await recordActivityLog(tx, {
             dealId: existing.id,
             actorId: actor.id,
             action: wasActive ? "DEAL_REJECTED" : "PITCH_REJECTED",
@@ -521,19 +484,16 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
               : parsed.data.returnReason
                 ? `Rejected pitch: ${parsed.data.returnReason}`
                 : "Pitch was rejected during review.",
-            payloadJson: JSON.stringify({
+            payload: {
               previousStatus: existing.status,
               returnReason: parsed.data.returnReason ?? null,
               releasedBudget: wasActive ? existing.agreedAmount : 0,
-            }),
+            },
             createdAt: nowIso,
           });
         }
 
-        return {
-          ok: true,
-          data: { deal: updatedDeal, document: issuedDocument },
-        };
+        return ok({ deal: updatedDeal, document: issuedDocument });
       });
     },
   };

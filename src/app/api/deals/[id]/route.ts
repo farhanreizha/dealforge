@@ -1,6 +1,6 @@
 import { dealModule } from "@/modules/deals";
 import { getSessionUser } from "@/server/auth/session";
-import { dealResultToResponse } from "../_http";
+import { moduleResultToResponse } from "@/server/http/module-result";
 
 export async function PATCH(
   request: Request,
@@ -13,5 +13,5 @@ export async function PATCH(
   ]);
 
   const result = await dealModule.revisePitch(user, id, body);
-  return dealResultToResponse(result);
+  return moduleResultToResponse(result);
 }

@@ -1,7 +1,5 @@
-import crypto from "crypto";
 import { eq } from "drizzle-orm";
 import {
-  calculatePayout,
   canTransitionDeal,
   canTransitionDeliverable,
 } from "@/modules/deals/state-machine";
@@ -15,10 +13,21 @@ import {
   toggleRevisionNoteSchema,
   updateDeliverableSchema,
 } from "@/modules/deliverables/schemas";
-import type { SessionUser } from "@/server/auth/session";
+import { calculatePayout } from "@/modules/finance/payout";
+import {
+  fail,
+  generateEntityId,
+  ok,
+  recordActivityLog,
+  validationFail,
+  type ModuleActor,
+  type ModuleError,
+  type ModuleErrorCode,
+  type ModuleOk,
+  type ModuleResult,
+} from "@/modules/shared";
 import type { DealForgeDb } from "@/server/db";
 import {
-  activityLogs,
   deals,
   deliverables,
   payouts,
@@ -29,32 +38,11 @@ export type DeliverableRecord = typeof deliverables.$inferSelect;
 export type RevisionNoteRecord = typeof revisionNotes.$inferSelect;
 export type PayoutRecord = typeof payouts.$inferSelect;
 
-/**
- * Minimal caller identity required by the Deliverable module.
- * SessionUser is structurally assignable without conversion.
- */
-export type DeliverableActor = Pick<SessionUser, "id" | "name" | "role">;
-
-export type DeliverableErrorCode =
-  | "UNAUTHORIZED"
-  | "VALIDATION_ERROR"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "CONFLICT";
-
-export interface DeliverableError {
-  ok: false;
-  code: DeliverableErrorCode;
-  message: string;
-  details?: Record<string, string[] | undefined>;
-}
-
-export interface DeliverableOk<T> {
-  ok: true;
-  data: T;
-}
-
-export type DeliverableResult<T> = DeliverableOk<T> | DeliverableError;
+export type DeliverableActor = ModuleActor;
+export type DeliverableErrorCode = ModuleErrorCode;
+export type DeliverableError = ModuleError;
+export type DeliverableOk<T> = ModuleOk<T>;
+export type DeliverableResult<T> = ModuleResult<T>;
 
 export type CreateDeliverableResult = DeliverableResult<{
   deliverable: DeliverableRecord;
@@ -153,14 +141,6 @@ export interface DeliverableModule {
   ): Promise<ToggleRevisionNoteResult>;
 }
 
-function fail(
-  code: DeliverableErrorCode,
-  message: string,
-  details?: Record<string, string[] | undefined>
-): DeliverableError {
-  return details ? { ok: false, code, message, details } : { ok: false, code, message };
-}
-
 function isReviewerRole(role: DeliverableActor["role"]): boolean {
   return role === "campaign_manager" || role === "brand_admin";
 }
@@ -201,17 +181,13 @@ export function createDeliverableModule(
 
         const parsed = createDeliverableSchema.safeParse(input);
         if (!parsed.success) {
-          return fail(
-            "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         const [created] = await tx
           .insert(deliverables)
           .values({
-            id: `del_${crypto.randomUUID().slice(0, 8)}`,
+            id: generateEntityId("del"),
             dealId: deal.id,
             type: parsed.data.type,
             title: parsed.data.title,
@@ -224,21 +200,20 @@ export function createDeliverableModule(
           })
           .returning();
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: deal.id,
           actorId: actor.id,
           action: "DELIVERABLE_CREATED",
           summary: `Added deliverable "${created.title}" (${created.type}, due ${created.dueDate}).`,
-          payloadJson: JSON.stringify({
+          payload: {
             deliverableId: created.id,
             type: created.type,
             dueDate: created.dueDate,
-          }),
+          },
           createdAt: nowIso,
         });
 
-        return { ok: true, data: { deliverable: created } };
+        return ok({ deliverable: created });
       });
     },
 
@@ -284,12 +259,7 @@ export function createDeliverableModule(
 
         const parsed = updateDeliverableSchema.safeParse(input);
         if (!parsed.success) {
-          const flattened = parsed.error.flatten();
-          return fail(
-            "VALIDATION_ERROR",
-            flattened.formErrors[0] ?? "Validation failed",
-            flattened.fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         const [updated] = await tx
@@ -304,17 +274,16 @@ export function createDeliverableModule(
           .where(eq(deliverables.id, existing.id))
           .returning();
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: deal.id,
           actorId: actor.id,
           action: "DELIVERABLE_UPDATED",
           summary: `Updated deliverable "${updated.title}" (due ${updated.dueDate}).`,
-          payloadJson: JSON.stringify({ deliverableId: updated.id }),
+          payload: { deliverableId: updated.id },
           createdAt: nowIso,
         });
 
-        return { ok: true, data: { deliverable: updated } };
+        return ok({ deliverable: updated });
       });
     },
 
@@ -366,11 +335,7 @@ export function createDeliverableModule(
 
         const parsed = submitDeliverableUrlSchema.safeParse(input);
         if (!parsed.success) {
-          return fail(
-            "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         if (parsed.data.kind === "draft") {
@@ -405,8 +370,7 @@ export function createDeliverableModule(
             .where(eq(deliverables.id, existing.id))
             .returning();
 
-          await tx.insert(activityLogs).values({
-            id: `log_${crypto.randomUUID().slice(0, 8)}`,
+          await recordActivityLog(tx, {
             dealId: deal.id,
             actorId: actor.id,
             action:
@@ -417,14 +381,14 @@ export function createDeliverableModule(
               existing.status === "revision_requested"
                 ? `Creator resolved revisions and resubmitted draft for "${updated.title}".`
                 : `Creator submitted draft for "${updated.title}" for review.`,
-            payloadJson: JSON.stringify({
+            payload: {
               deliverableId: updated.id,
               draftUrl: updated.draftUrl,
-            }),
+            },
             createdAt: nowIso,
           });
 
-          return { ok: true, data: { deliverable: updated } };
+          return ok({ deliverable: updated });
         }
 
         // kind === "live"
@@ -444,20 +408,19 @@ export function createDeliverableModule(
           .where(eq(deliverables.id, existing.id))
           .returning();
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: deal.id,
           actorId: actor.id,
           action: "DELIVERABLE_LIVE_SUBMITTED",
           summary: `Creator submitted live proof URL for "${updated.title}".`,
-          payloadJson: JSON.stringify({
+          payload: {
             deliverableId: updated.id,
             liveUrl: updated.liveUrl,
-          }),
+          },
           createdAt: nowIso,
         });
 
-        return { ok: true, data: { deliverable: updated } };
+        return ok({ deliverable: updated });
       });
     },
 
@@ -500,11 +463,7 @@ export function createDeliverableModule(
 
         const parsed = reviewDeliverableSchema.safeParse(input);
         if (!parsed.success) {
-          return fail(
-            "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         if (parsed.data.action === "request_revision") {
@@ -534,7 +493,7 @@ export function createDeliverableModule(
           const [note] = await tx
             .insert(revisionNotes)
             .values({
-              id: `note_${crypto.randomUUID().slice(0, 8)}`,
+              id: generateEntityId("note"),
               deliverableId: existing.id,
               authorId: actor.id,
               timestampRef,
@@ -544,21 +503,20 @@ export function createDeliverableModule(
             })
             .returning();
 
-          await tx.insert(activityLogs).values({
-            id: `log_${crypto.randomUUID().slice(0, 8)}`,
+          await recordActivityLog(tx, {
             dealId: deal.id,
             actorId: actor.id,
             action: "REVISION_REQUESTED",
             summary: `Requested revision on "${existing.title}" at ${timestampRef}: ${comment}`,
-            payloadJson: JSON.stringify({
+            payload: {
               deliverableId: existing.id,
               noteId: note.id,
               timestampRef,
-            }),
+            },
             createdAt: nowIso,
           });
 
-          return { ok: true, data: { deliverable: updatedDel, note } };
+          return ok({ deliverable: updatedDel, note });
         }
 
         if (parsed.data.action === "approve") {
@@ -578,17 +536,16 @@ export function createDeliverableModule(
             .where(eq(deliverables.id, existing.id))
             .returning();
 
-          await tx.insert(activityLogs).values({
-            id: `log_${crypto.randomUUID().slice(0, 8)}`,
+          await recordActivityLog(tx, {
             dealId: deal.id,
             actorId: actor.id,
             action: "DELIVERABLE_APPROVED",
             summary: `Approved draft for "${existing.title}" — ready for creator to publish live.`,
-            payloadJson: JSON.stringify({ deliverableId: existing.id }),
+            payload: { deliverableId: existing.id },
             createdAt: nowIso,
           });
 
-          return { ok: true, data: { deliverable: updatedDel } };
+          return ok({ deliverable: updatedDel });
         }
 
         // action === "verify_live"
@@ -616,16 +573,15 @@ export function createDeliverableModule(
           .where(eq(deliverables.id, existing.id))
           .returning();
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: deal.id,
           actorId: actor.id,
           action: "DELIVERABLE_LIVE_VERIFIED",
           summary: `Verified live proof for "${existing.title}".`,
-          payloadJson: JSON.stringify({
+          payload: {
             deliverableId: existing.id,
             liveUrl: existing.liveUrl,
-          }),
+          },
           createdAt: nowIso,
         });
 
@@ -660,7 +616,7 @@ export function createDeliverableModule(
             const [payoutRow] = await tx
               .insert(payouts)
               .values({
-                id: `pay_${crypto.randomUUID().slice(0, 8)}`,
+                id: generateEntityId("pay"),
                 dealId: deal.id,
                 financeId: null,
                 grossAmount: calc.grossAmount,
@@ -677,31 +633,27 @@ export function createDeliverableModule(
             queuedPayout = existingPayout;
           }
 
-          await tx.insert(activityLogs).values({
-            id: `log_${crypto.randomUUID().slice(0, 8)}`,
+          await recordActivityLog(tx, {
             dealId: deal.id,
             actorId: actor.id,
             action: "DEAL_READY_FOR_FINANCE",
             summary:
               "All deliverables are live verified. Deal automatically transitioned to Ready for Finance and payout queued.",
-            payloadJson: JSON.stringify({
+            payload: {
               deliverableCount: allDeliverables.length,
               payoutId: queuedPayout.id,
-            }),
+            },
             createdAt: nowIso,
           });
 
           dealAdvancedToFinance = true;
         }
 
-        return {
-          ok: true,
-          data: {
-            deliverable: updatedDel,
-            dealAdvancedToFinance,
-            payout: queuedPayout,
-          },
-        };
+        return ok({
+          deliverable: updatedDel,
+          dealAdvancedToFinance,
+          payout: queuedPayout,
+        });
       });
     },
 
@@ -753,17 +705,13 @@ export function createDeliverableModule(
 
         const parsed = createRevisionNoteSchema.safeParse(input);
         if (!parsed.success) {
-          return fail(
-            "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         const [created] = await tx
           .insert(revisionNotes)
           .values({
-            id: `note_${crypto.randomUUID().slice(0, 8)}`,
+            id: generateEntityId("note"),
             deliverableId: deliverable.id,
             authorId: actor.id,
             timestampRef: parsed.data.timestampRef,
@@ -773,21 +721,20 @@ export function createDeliverableModule(
           })
           .returning();
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: deal.id,
           actorId: actor.id,
           action: "REVISION_NOTE_ADDED",
           summary: `Added timestamped note (${created.timestampRef}) on "${deliverable.title}": ${created.comment}`,
-          payloadJson: JSON.stringify({
+          payload: {
             deliverableId: deliverable.id,
             noteId: created.id,
             timestampRef: created.timestampRef,
-          }),
+          },
           createdAt: nowIso,
         });
 
-        return { ok: true, data: { note: created } };
+        return ok({ note: created });
       });
     },
 
@@ -856,11 +803,7 @@ export function createDeliverableModule(
 
         const parsed = toggleRevisionNoteSchema.safeParse(input);
         if (!parsed.success) {
-          return fail(
-            "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         const [updated] = await tx
@@ -869,8 +812,7 @@ export function createDeliverableModule(
           .where(eq(revisionNotes.id, note.id))
           .returning();
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: deal.id,
           actorId: actor.id,
           action: parsed.data.isResolved
@@ -879,15 +821,15 @@ export function createDeliverableModule(
           summary: `${
             parsed.data.isResolved ? "Resolved" : "Reopened"
           } revision note (${note.timestampRef}) on "${deliverable.title}".`,
-          payloadJson: JSON.stringify({
+          payload: {
             deliverableId: deliverable.id,
             noteId: note.id,
             isResolved: parsed.data.isResolved,
-          }),
+          },
           createdAt: nowIso,
         });
 
-        return { ok: true, data: { note: updated } };
+        return ok({ note: updated });
       });
     },
   };

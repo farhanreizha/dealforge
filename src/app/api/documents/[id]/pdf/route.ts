@@ -1,7 +1,9 @@
-import { NextResponse } from "next/server";
 import { documentModule } from "@/modules/documents";
 import { getSessionUser } from "@/server/auth/session";
-import { moduleResultToResponse } from "@/server/http/module-result";
+import {
+  binaryResultToResponse,
+  resolvePublicAppBaseUrl,
+} from "@/server/http/module-result";
 
 export async function GET(
   request: Request,
@@ -12,21 +14,7 @@ export async function GET(
     context.params,
   ]);
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ||
-    new URL(request.url).origin;
-
+  const baseUrl = resolvePublicAppBaseUrl(request);
   const result = await documentModule.renderPdf(user, id, { baseUrl });
-  if (!result.ok) {
-    return moduleResultToResponse(result);
-  }
-
-  return new NextResponse(Buffer.from(result.data.buffer), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${result.data.filename}"`,
-      "Cache-Control": "no-store",
-    },
-  });
+  return binaryResultToResponse(result, { contentType: "application/pdf" });
 }
