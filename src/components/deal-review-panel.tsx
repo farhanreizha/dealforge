@@ -259,7 +259,7 @@ export function DealReviewPanel({
                 id="deal-edit-amount"
                 type="number"
                 min={0}
-                step={500_000}
+                step={1}
                 hasError={Boolean(fieldErrors.agreedAmount)}
                 aria-describedby={
                   fieldErrors.agreedAmount
@@ -347,7 +347,7 @@ export function DealReviewPanel({
                     id="deal-lock-amount"
                     type="number"
                     min={100_000}
-                    step={500_000}
+                    step={1}
                     hasError={Boolean(fieldErrors.agreedAmount)}
                     aria-describedby={
                       fieldErrors.agreedAmount
