@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import type { SessionUser } from "@/server/auth/session";
+import { ROLE_LABELS } from "@/modules/auth/redirect";
+import type { SessionUser } from "@/server/auth/token";
 import type { UserRole } from "@/server/db/schema";
 import { DEMO_VERIFY_PATH } from "@/lib/demo-constants";
 import { DemoRoleSwitcher } from "./demo-role-switcher";
@@ -144,8 +145,8 @@ export function DashboardShell({
               <p className="text-sm font-semibold leading-tight text-ink">
                 {user.name}
               </p>
-              <p className="text-xs capitalize text-ink-muted">
-                {user.role.replace("_", " ")}
+              <p className="text-xs text-ink-muted">
+                {ROLE_LABELS[user.role]}
               </p>
             </div>
             <button

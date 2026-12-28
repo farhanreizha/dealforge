@@ -1,6 +1,6 @@
 # DealForge — Project Progress & Agent Handoff Tracker
 
-> **Last Updated**: 2026-12-27  
+> **Last Updated**: 2026-12-28  
 > **Project Root**: `F:\project\dealforge`  
 > **Current Phase**: **Phase 4 Completed (MVP Feature-Complete)** — Optional: Playwright E2E Tests
 
@@ -119,6 +119,11 @@ File ini dirancang agar developer maupun AI agent pada sesi/percakapan lain dapa
    - `YouTubeStatsSource` is a real seam with two adapters: the production adapter (live YouTube Data API, deterministic mock fallback without a key) and a stub in tests. `fetchYouTubeChannelStats` in [youtube-sync.ts](../src/server/services/youtube-sync.ts) now accepts optional `{ apiKey, fetchImpl, now }`, so the API response parser and its fallbacks are tested offline.
    - Reduced [media-kit/route.ts](../src/app/api/media-kit/route.ts) and [sync-youtube/route.ts](../src/app/api/media-kit/sync-youtube/route.ts) to thin HTTP adapters. Added [media-kit-module.test.ts](../tests/unit/media-kit-module.test.ts) (76/76 unit tests & `next build` passing).
    - Known quirk, unchanged: `updateMediaKitSchema` uses `.optional().transform(...)`, so a `PUT /api/media-kit` that omits `youtubeHandle` or `youtubeChannelId` resets them to `null` (an empty string clears intentionally). The Media Kit panel always sends both fields, so only direct API callers are affected.
+17. **Auth Token Seam & Role Metadata Hardening (2026-12-28)**:
+   - Split Edge-safe JWT primitives (`SESSION_COOKIE_NAME`, `SessionUser`, `signSessionToken`, `verifySessionToken`) into [src/server/auth/token.ts](../src/server/auth/token.ts) so [src/middleware.ts](../src/middleware.ts) no longer imports `next/headers`/`next/navigation` via [src/server/auth/session.ts](../src/server/auth/session.ts).
+   - Unified canonical `ROLE_HOME_PATH`, `ROLE_LABELS`, `ROLE_ROUTE_MAP`, `isValidUserRole`, and `getAllowedRolesForPath` into client-safe [src/modules/auth/redirect.ts](../src/modules/auth/redirect.ts), removing duplicate `ROLE_HOME_PATHS` and updating [src/app/login/page.tsx](../src/app/login/page.tsx) and [src/components/dashboard-shell.tsx](../src/components/dashboard-shell.tsx).
+   - Hardened JWT verification: pinned `algorithms: ["HS256"]`, enforced runtime `UserRole` validation and non-empty claims, failed closed when `AUTH_SECRET` is missing/whitespace in production, and prevented empty-string 0-byte key failures in development.
+   - Added [tests/unit/auth-token.test.ts](../tests/unit/auth-token.test.ts) and [tests/unit/middleware.test.ts](../tests/unit/middleware.test.ts) and expanded [tests/unit/auth-redirect.test.ts](../tests/unit/auth-redirect.test.ts) (92/92 unit tests & `next build` passing).
 
 ---
 

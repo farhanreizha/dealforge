@@ -1,8 +1,46 @@
 import { describe, expect, it } from "vitest";
 import {
+  getAllowedRolesForPath,
+  isValidUserRole,
+  ROLE_HOME_PATH,
+  ROLE_LABELS,
   resolvePostAuthRedirect,
   sanitizeNextPath,
 } from "@/modules/auth/redirect";
+import { USER_ROLES } from "@/server/db/schema";
+
+describe("Role Policy & Route Metadata", () => {
+  it("defines home paths and human labels for every canonical UserRole", () => {
+    for (const role of USER_ROLES) {
+      expect(ROLE_HOME_PATH[role]).toMatch(/^\/[a-z]+$/);
+      expect(ROLE_LABELS[role].length).toBeGreaterThan(0);
+      expect(isValidUserRole(role)).toBe(true);
+    }
+  });
+
+  it("rejects unknown, non-string, and Object.prototype role values", () => {
+    expect(isValidUserRole("superadmin")).toBe(false);
+    expect(isValidUserRole("toString")).toBe(false);
+    expect(isValidUserRole("__proto__")).toBe(false);
+    expect(isValidUserRole("")).toBe(false);
+    expect(isValidUserRole(null)).toBe(false);
+    expect(isValidUserRole(42)).toBe(false);
+  });
+
+  it("matches governed role route prefixes without false-positive sibling paths", () => {
+    expect(getAllowedRolesForPath("/creator")).toEqual(["creator"]);
+    expect(getAllowedRolesForPath("/creator/settings")).toEqual(["creator"]);
+    expect(getAllowedRolesForPath("/deals/deal_1")).toEqual([
+      "creator",
+      "campaign_manager",
+      "brand_admin",
+      "finance",
+    ]);
+    expect(getAllowedRolesForPath("/creators")).toBeNull();
+    expect(getAllowedRolesForPath("/verify/df-mou-123")).toBeNull();
+    expect(getAllowedRolesForPath("/")).toBeNull();
+  });
+});
 
 describe("Post-Auth Redirect Sanitization", () => {
   it("accepts safe relative internal paths with query strings", () => {

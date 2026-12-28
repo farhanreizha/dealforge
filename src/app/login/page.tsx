@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { LoginWorkspace } from "@/components/login-workspace";
 import {
+  ROLE_LABELS,
   resolvePostAuthRedirect,
   sanitizeNextPath,
 } from "@/modules/auth/redirect";
-import { getSessionUser, ROLE_LABELS } from "@/server/auth/session";
+import { getSessionUser } from "@/server/auth/session";
 
 export const metadata: Metadata = {
   title: "Sign In — DealForge",

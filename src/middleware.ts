@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ROLE_ROUTE_MAP } from "@/modules/auth/redirect";
 import {
+  getAllowedRolesForPath,
   ROLE_HOME_PATH,
+} from "@/modules/auth/redirect";
+import {
   SESSION_COOKIE_NAME,
   verifySessionToken,
-} from "@/server/auth/session";
+} from "@/server/auth/token";
 
 function buildLoginRedirectUrl(request: NextRequest): URL {
   const loginUrl = new URL("/login", request.url);
@@ -16,11 +18,8 @@ function buildLoginRedirectUrl(request: NextRequest): URL {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const matchedPrefix = Object.keys(ROLE_ROUTE_MAP).find(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
-
-  if (!matchedPrefix) {
+  const allowedRoles = getAllowedRolesForPath(pathname);
+  if (!allowedRoles) {
     return NextResponse.next();
   }
 
@@ -36,7 +35,6 @@ export async function middleware(request: NextRequest) {
     return res;
   }
 
-  const allowedRoles = ROLE_ROUTE_MAP[matchedPrefix];
   if (!allowedRoles.includes(user.role)) {
     return NextResponse.redirect(new URL(ROLE_HOME_PATH[user.role], request.url));
   }
