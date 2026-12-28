@@ -12,16 +12,22 @@ import {
   Loader2,
   Lock,
 } from "lucide-react";
-import type { UserRole } from "@/server/db/schema";
-import { DEMO_DEAL_SPECIMEN, DEMO_VERIFY_PATH } from "@/lib/demo-constants";
+import { useDemoSwitchMutation } from "@/hooks/use-auth-mutations";
+import { extractErrorMessage } from "@/lib/client-api";
+import {
+  DEMO_DEAL_SPECIMEN,
+  DEMO_ROLE_ACCOUNTS,
+  DEMO_VERIFY_PATH,
+} from "@/lib/demo-constants";
 import { formatIDR } from "@/lib/format";
+import type { UserRole } from "@/server/db/schema";
 
-const ROLE_TABS: { id: UserRole; label: string; shortLabel: string; account: string }[] = [
-  { id: "creator", label: "Creator", shortLabel: "Creator", account: "Raka Pratama" },
-  { id: "brand_admin", label: "Brand Admin", shortLabel: "Brand", account: "Dimas Wijaya" },
-  { id: "campaign_manager", label: "Campaign Manager", shortLabel: "Manager", account: "Nadia Kusuma" },
-  { id: "finance", label: "Finance", shortLabel: "Finance", account: "Sinta Maharani" },
-];
+const ROLE_TABS = DEMO_ROLE_ACCOUNTS.map((acc) => ({
+  id: acc.role,
+  label: acc.title,
+  shortLabel: acc.role === "brand_admin" ? "Brand" : acc.shortLabel,
+  account: acc.name,
+}));
 
 type RevisionItem = {
   id: string;
@@ -49,8 +55,10 @@ export function LandingDealSpecimen() {
   const router = useRouter();
   const [activeRole, setActiveRole] = useState<UserRole>("creator");
   const [revisions, setRevisions] = useState<RevisionItem[]>(INITIAL_REVISIONS);
-  const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  const demoSwitchMutation = useDemoSwitchMutation();
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const launching = demoSwitchMutation.isPending;
 
   const openCount = revisions.filter((item) => !item.resolved).length;
   const resolvedCount = revisions.length - openCount;
@@ -66,24 +74,17 @@ export function LandingDealSpecimen() {
 
   async function handleLaunchRole() {
     setLaunchError(null);
-    setLaunching(true);
     try {
-      const res = await fetch("/api/auth/demo-switch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: activeRole }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setLaunchError(data.error ?? "Unable to launch demo session.");
-        return;
-      }
+      const data = await demoSwitchMutation.mutateAsync({ role: activeRole });
       router.push(data.redirectTo);
       router.refresh();
-    } catch {
-      setLaunchError("Connection error. Try opening the 4-role demo page instead.");
-    } finally {
-      setLaunching(false);
+    } catch (err) {
+      setLaunchError(
+        extractErrorMessage(
+          err,
+          "Unable to launch demo session. Try opening the sign-in page instead."
+        )
+      );
     }
   }
 
@@ -370,18 +371,29 @@ export function LandingDealSpecimen() {
           >
             <span>Verify Sample MoU</span>
           </Link>
-          <button
-            type="button"
-            disabled={launching}
-            onClick={handleLaunchRole}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:opacity-60"
-          >
-            {launching ? (
-              <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
-            ) : null}
-            <span>Launch as {currentTab.shortLabel}</span>
-            {!launching ? <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /> : null}
-          </button>
+          {isDemoMode ? (
+            <button
+              type="button"
+              disabled={launching}
+              aria-busy={launching}
+              onClick={() => void handleLaunchRole()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 font-semibold text-accent-foreground transition-colors hover:bg-accent-hover disabled:opacity-60"
+            >
+              {launching ? (
+                <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+              ) : null}
+              <span>Launch as {currentTab.shortLabel}</span>
+              {!launching ? <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" /> : null}
+            </button>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+            >
+              <span>Sign in to Deal Room</span>
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
       </div>
     </aside>

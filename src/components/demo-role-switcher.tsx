@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
+import { useDemoSwitchMutation } from "@/hooks/use-auth-mutations";
+import { extractErrorMessage } from "@/lib/client-api";
 import { DEMO_ROLE_ACCOUNTS } from "@/lib/demo-constants";
 import type { UserRole } from "@/server/db/schema";
 
@@ -16,37 +18,31 @@ export function DemoRoleSwitcher({
   variant = "inline",
 }: DemoRoleSwitcherProps) {
   const router = useRouter();
-  const [loadingRole, setLoadingRole] = useState<UserRole | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const demoSwitchMutation = useDemoSwitchMutation();
 
   if (process.env.NEXT_PUBLIC_DEMO_MODE !== "true") {
     return null;
   }
 
+  const loadingRole = demoSwitchMutation.isPending
+    ? (demoSwitchMutation.variables?.role ?? null)
+    : null;
+
   async function handleSwitch(role: UserRole) {
     if (role === currentRole && loadingRole === null) return;
-    setLoadingRole(role);
     setError(null);
     try {
-      const res = await fetch("/api/auth/demo-switch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        redirectTo?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.redirectTo) {
-        setError(data.error ?? "Unable to switch demo role. Please try again.");
-        return;
-      }
+      const data = await demoSwitchMutation.mutateAsync({ role });
       router.push(data.redirectTo);
       router.refresh();
-    } catch {
-      setError("Network error while switching demo role.");
-    } finally {
-      setLoadingRole(null);
+    } catch (err) {
+      setError(
+        extractErrorMessage(
+          err,
+          "Unable to switch demo role. Please try again."
+        )
+      );
     }
   }
 
