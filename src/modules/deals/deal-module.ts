@@ -5,7 +5,10 @@ import {
   reviewDealSchema,
   updatePitchSchema,
 } from "@/modules/deals/schemas";
-import { canTransitionDeal } from "@/modules/deals/state-machine";
+import {
+  canTransitionDeal,
+  isDealTransitionDefined,
+} from "@/modules/deals/state-machine";
 import { canViewDeal } from "@/modules/deals/visibility";
 import { issueDocumentInTx } from "@/modules/documents";
 import { generateDealCode } from "@/modules/documents/numbering";
@@ -258,6 +261,33 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
           return fail("CONFLICT", "Invalid status transition for this role");
         }
 
+        if (targetStatus === "submitted") {
+          const [campaign] = await tx
+            .select()
+            .from(campaigns)
+            .where(eq(campaigns.id, existing.campaignId))
+            .limit(1);
+
+          if (!campaign) {
+            return fail("NOT_FOUND", "Campaign not found");
+          }
+          if (existing.status === "draft" && campaign.status !== "open") {
+            return fail(
+              "CONFLICT",
+              "This campaign is no longer accepting pitches"
+            );
+          }
+          if (
+            existing.status === "returned" &&
+            campaign.status === "archived"
+          ) {
+            return fail(
+              "CONFLICT",
+              "This campaign has been archived and can no longer accept resubmissions"
+            );
+          }
+        }
+
         const [profile] = await tx
           .select()
           .from(creatorProfiles)
@@ -344,10 +374,24 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
         }
 
         const targetStatus = parsed.data.decision;
-        if (!canTransitionDeal(existing.status, targetStatus, actor.role)) {
+        const isReviewer =
+          actor.role === "campaign_manager" || actor.role === "brand_admin";
+        if (!isReviewer) {
           return fail(
             "FORBIDDEN",
-            `Role "${actor.role}" cannot transition deal from "${existing.status}" to "${targetStatus}"`
+            `Role "${actor.role}" is not authorized to review deals`
+          );
+        }
+        if (!canTransitionDeal(existing.status, targetStatus, actor.role)) {
+          if (isDealTransitionDefined(existing.status, targetStatus)) {
+            return fail(
+              "FORBIDDEN",
+              `Role "${actor.role}" cannot transition deal from "${existing.status}" to "${targetStatus}"`
+            );
+          }
+          return fail(
+            "CONFLICT",
+            `Cannot transition deal from "${existing.status}" to "${targetStatus}"`
           );
         }
 
@@ -379,20 +423,12 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
 
         if (parsed.data.decision === "active") {
           // Soft budget overrun allowed: Brand Admin may lock above campaign.totalBudget
-          const [campaign] = await tx
-            .select()
-            .from(campaigns)
-            .where(eq(campaigns.id, existing.campaignId))
-            .limit(1);
-
-          if (campaign) {
-            await tx
-              .update(campaigns)
-              .set({
-                spentBudget: campaign.spentBudget + finalAmount,
-              })
-              .where(eq(campaigns.id, campaign.id));
-          }
+          await tx
+            .update(campaigns)
+            .set({
+              spentBudget: sql`${campaigns.spentBudget} + ${finalAmount}`,
+            })
+            .where(eq(campaigns.id, existing.campaignId));
 
           const { document: createdDoc } = await issueDocumentInTx(tx, {
             dealId: existing.id,
@@ -433,16 +469,32 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
             createdAt: nowIso,
           });
         } else if (parsed.data.decision === "rejected") {
+          const wasActive = existing.status === "active";
+          if (wasActive) {
+            await tx
+              .update(campaigns)
+              .set({
+                spentBudget: sql`MAX(0, ${campaigns.spentBudget} - ${existing.agreedAmount})`,
+              })
+              .where(eq(campaigns.id, existing.campaignId));
+          }
+
           await tx.insert(activityLogs).values({
             id: `log_${crypto.randomUUID().slice(0, 8)}`,
             dealId: existing.id,
             actorId: actor.id,
-            action: "PITCH_REJECTED",
-            summary: parsed.data.returnReason
-              ? `Rejected pitch: ${parsed.data.returnReason}`
-              : "Pitch was rejected during review.",
+            action: wasActive ? "DEAL_REJECTED" : "PITCH_REJECTED",
+            summary: wasActive
+              ? parsed.data.returnReason
+                ? `Cancelled active deal: ${parsed.data.returnReason}`
+                : "Active deal was cancelled by Brand Admin."
+              : parsed.data.returnReason
+                ? `Rejected pitch: ${parsed.data.returnReason}`
+                : "Pitch was rejected during review.",
             payloadJson: JSON.stringify({
+              previousStatus: existing.status,
               returnReason: parsed.data.returnReason ?? null,
+              releasedBudget: wasActive ? existing.agreedAmount : 0,
             }),
             createdAt: nowIso,
           });

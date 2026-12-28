@@ -407,4 +407,108 @@ describe("Deliverable module (in-memory SQLite)", () => {
       .where(eq(activityLogs.dealId, "deal_active"));
     expect(logs.map((l) => l.action)).toContain("DEAL_READY_FOR_FINANCE");
   });
+
+  it("rejects empty updateDeliverable payloads, locks note toggles after approval, includes validation details, and returns existing payout on idempotent verify_live", async () => {
+    const mod = createDeliverableModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    const created = await mod.createDeliverable(MANAGER, "deal_active", {
+      type: "youtube_video",
+      title: "Solo Review Video",
+      dueDate: "2026-07-05",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const delId = created.data.deliverable.id;
+
+    // Empty update payload is rejected with informative message
+    const emptyUpdate = await mod.updateDeliverable(MANAGER, delId, {});
+    expect(emptyUpdate.ok).toBe(false);
+    if (!emptyUpdate.ok) {
+      expect(emptyUpdate.code).toBe("VALIDATION_ERROR");
+      expect(emptyUpdate.message).toMatch(/At least one field/i);
+    }
+
+    // Submit draft -> request revision -> validate details on bad toggle payload
+    await mod.submitDeliverableUrl(CREATOR, delId, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/solo-v1",
+    });
+    const rev = await mod.reviewDeliverable(MANAGER, delId, {
+      action: "request_revision",
+      timestampRef: "00:45",
+      comment: "Boost voiceover volume slightly.",
+    });
+    expect(rev.ok).toBe(true);
+    if (!rev.ok || !rev.data.note) return;
+    const noteId = rev.data.note.id;
+
+    const invalidToggle = await mod.toggleRevisionNote(CREATOR, noteId, {
+      isResolved: "yes",
+    });
+    expect(invalidToggle.ok).toBe(false);
+    if (!invalidToggle.ok) {
+      expect(invalidToggle.code).toBe("VALIDATION_ERROR");
+      expect(invalidToggle.details?.isResolved).toBeDefined();
+    }
+
+    // Resolve then reopen works while revision_requested
+    const resolved = await mod.toggleRevisionNote(CREATOR, noteId, {
+      isResolved: true,
+    });
+    expect(resolved.ok).toBe(true);
+    const reopened = await mod.toggleRevisionNote(MANAGER, noteId, {
+      isResolved: false,
+    });
+    expect(reopened.ok).toBe(true);
+
+    // Resolve again, resubmit, and approve -> toggling note on approved deliverable is blocked even while Deal is active
+    await mod.toggleRevisionNote(CREATOR, noteId, { isResolved: true });
+    await mod.submitDeliverableUrl(CREATOR, delId, {
+      kind: "draft",
+      draftUrl: "https://drive.google.com/file/solo-v2",
+    });
+    await mod.reviewDeliverable(MANAGER, delId, { action: "approve" });
+
+    const toggleAfterApprove = await mod.toggleRevisionNote(CREATOR, noteId, {
+      isResolved: false,
+    });
+    expect(toggleAfterApprove).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // Pre-seed an existing payout row to test idempotent verify_live cascade return value & log
+    const existingPayoutId = "pay_preexisting";
+    await ctx.db.insert(payouts).values({
+      id: existingPayoutId,
+      dealId: "deal_active",
+      financeId: null,
+      grossAmount: 10_000_000,
+      taxAmount: 250_000,
+      netAmount: 9_750_000,
+      proofUrl: null,
+      status: "pending",
+      paidAt: null,
+      createdAt: FIXED_NOW.toISOString(),
+    });
+
+    await mod.submitDeliverableUrl(CREATOR, delId, {
+      kind: "live",
+      liveUrl: "https://youtube.com/watch?v=solo-live",
+    });
+
+    const verified = await mod.reviewDeliverable(MANAGER, delId, {
+      action: "verify_live",
+    });
+    expect(verified.ok).toBe(true);
+    if (!verified.ok) return;
+    expect(verified.data.dealAdvancedToFinance).toBe(true);
+    expect(verified.data.payout?.id).toBe(existingPayoutId);
+
+    const logs = await ctx.db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.dealId, "deal_active"));
+    const readyLog = logs.find((l) => l.action === "DEAL_READY_FOR_FINANCE");
+    expect(JSON.parse(readyLog?.payloadJson ?? "{}")).toMatchObject({
+      payoutId: existingPayoutId,
+    });
+  });
 });

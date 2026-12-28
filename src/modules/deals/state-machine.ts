@@ -51,6 +51,13 @@ const DELIVERABLE_TRANSITIONS: Record<
   live_verified: {},
 };
 
+export function isDealTransitionDefined(
+  from: DealStatus,
+  to: DealStatus
+): boolean {
+  return Boolean(DEAL_TRANSITIONS[from]?.[to]);
+}
+
 export function canTransitionDeal(
   from: DealStatus,
   to: DealStatus,
