@@ -4,7 +4,7 @@ import {
   buildDealFunnelData,
 } from "@/modules/analytics/metrics";
 import { confirmPayoutSchema } from "@/modules/finance/schemas";
-import { generateVerifiablePdfBuffer } from "@/server/services/pdf-generator";
+import { generateVerifiablePdfBuffer } from "@/modules/documents/pdf-generator";
 
 describe("Finance Payout Schema", () => {
   it("accepts valid transfer proof URLs and rejects unsafe schemes", () => {

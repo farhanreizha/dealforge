@@ -1,4 +1,4 @@
-import { desc, eq, inArray, ne } from "drizzle-orm";
+import { asc, desc, eq, inArray, ne } from "drizzle-orm";
 import {
   canViewDeal,
   filterVisibleDeals,
@@ -103,6 +103,20 @@ function unique<T>(values: T[]): T[] {
   return [...new Set(values)];
 }
 
+function groupBy<T>(items: T[], keyOf: (item: T) => string): Map<string, T[]> {
+  const grouped = new Map<string, T[]>();
+  for (const item of items) {
+    const key = keyOf(item);
+    const list = grouped.get(key);
+    if (list) {
+      list.push(item);
+    } else {
+      grouped.set(key, [item]);
+    }
+  }
+  return grouped;
+}
+
 function parseSnapshot(json: string | null | undefined): MediaKitSnapshot {
   try {
     const parsed: unknown = JSON.parse(json || "{}");
@@ -161,14 +175,16 @@ export function createWorkspaceQueries(
       const campaignMap = new Map(campaignRows.map((c) => [c.id, c]));
       const creatorMap = new Map(creatorRows.map((u) => [u.id, u]));
       const payoutMap = new Map(payoutRows.map((p) => [p.dealId, p]));
+      const deliverablesByDeal = groupBy(deliverableRows, (d) => d.dealId);
+      const documentsByDeal = groupBy(documentRows, (doc) => doc.dealId);
 
       return visibleDeals.map((deal) => ({
         ...deal,
         campaign: campaignMap.get(deal.campaignId) ?? null,
         creator: creatorMap.get(deal.creatorId) ?? null,
-        deliverables: deliverableRows.filter((d) => d.dealId === deal.id),
+        deliverables: deliverablesByDeal.get(deal.id) ?? [],
         payout: payoutMap.get(deal.id) ?? null,
-        documents: documentRows.filter((doc) => doc.dealId === deal.id),
+        documents: documentsByDeal.get(deal.id) ?? [],
       }));
     },
 
@@ -202,7 +218,11 @@ export function createWorkspaceQueries(
           .from(users)
           .where(eq(users.id, deal.creatorId))
           .limit(1),
-        db.select().from(deliverables).where(eq(deliverables.dealId, deal.id)),
+        db
+          .select()
+          .from(deliverables)
+          .where(eq(deliverables.dealId, deal.id))
+          .orderBy(asc(deliverables.dueDate), asc(deliverables.id)),
         db.select().from(documents).where(eq(documents.dealId, deal.id)),
         db.select().from(payouts).where(eq(payouts.dealId, deal.id)).limit(1),
         db
@@ -223,6 +243,7 @@ export function createWorkspaceQueries(
                   dealDeliverables.map((d) => d.id)
                 )
               )
+              .orderBy(asc(revisionNotes.createdAt), asc(revisionNotes.id))
           : [];
 
       const personIds = unique([
@@ -237,6 +258,7 @@ export function createWorkspaceQueries(
               .where(inArray(users.id, personIds))
           : [];
       const personMap = new Map(people.map((p) => [p.id, p]));
+      const notesByDeliverable = groupBy(notes, (n) => n.deliverableId);
 
       return {
         ...deal,
@@ -245,12 +267,10 @@ export function createWorkspaceQueries(
         mediaKitSnapshot: parseSnapshot(deal.mediaKitSnapshotJson),
         deliverables: dealDeliverables.map((del) => ({
           ...del,
-          notes: notes
-            .filter((n) => n.deliverableId === del.id)
-            .map((n) => ({
-              ...n,
-              authorName: personMap.get(n.authorId)?.name ?? "Reviewer",
-            })),
+          notes: (notesByDeliverable.get(del.id) ?? []).map((n) => ({
+            ...n,
+            authorName: personMap.get(n.authorId)?.name ?? "Reviewer",
+          })),
         })),
         documents: dealDocuments,
         payout: payout ?? null,
@@ -267,6 +287,7 @@ export function createWorkspaceQueries(
     },
 
     async getCreatorMediaKit(viewer) {
+      if (viewer.role !== "creator") return null;
       const [profile] = await db
         .select()
         .from(creatorProfiles)

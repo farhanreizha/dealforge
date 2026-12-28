@@ -16,7 +16,16 @@ import {
 } from "@/modules/shared";
 import type { DealForgeDb } from "@/server/db";
 import { creatorProfiles } from "@/server/db/schema";
-import type { YouTubeSyncResult } from "@/server/services/youtube-sync";
+
+export interface YouTubeSyncResult {
+  youtubeChannelId: string;
+  youtubeHandle: string;
+  subscriberCount: number;
+  avgViews: number;
+  engagementRate: number;
+  source: "youtube_api" | "mock_fallback";
+  syncedAt: string;
+}
 
 export type CreatorProfileRecord = typeof creatorProfiles.$inferSelect;
 

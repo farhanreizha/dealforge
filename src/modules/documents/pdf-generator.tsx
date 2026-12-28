@@ -9,9 +9,16 @@ import {
   renderToBuffer,
 } from "@react-pdf/renderer";
 import QRCode from "qrcode";
-import { formatIDR, terbilangIDR } from "@/lib/format";
+import { formatIDR } from "@/lib/format";
+import {
+  formatCampaignDisplay,
+  formatCreatorDisplay,
+  formatVerificationDate,
+  getDocumentTypeLabel,
+  resolveVerificationFinancials,
+} from "@/modules/documents/verification";
 import { calculatePayout } from "@/modules/finance/payout";
-import type { DocumentType } from "@/server/db/schema";
+import type { DocumentType, PayoutStatus } from "@/server/db/schema";
 
 export interface PdfDocumentPayload {
   docType: DocumentType;
@@ -33,7 +40,7 @@ export interface PdfDocumentPayload {
     dueDate: string;
     status: string;
   }>;
-  payoutStatus?: string | null;
+  payoutStatus?: PayoutStatus | null;
   paidAt?: string | null;
   proofUrl?: string | null;
   payoutAmounts?: {
@@ -213,8 +220,25 @@ function DealForgePdfDocument({
   qrDataUrl: string;
 }) {
   const isMou = data.docType === "mou";
-  const calc = data.payoutAmounts ?? calculatePayout(data.agreedAmount);
-  const displayAmount = isMou ? calc.grossAmount : calc.netAmount;
+  const payoutInput = data.payoutAmounts
+    ? {
+        ...data.payoutAmounts,
+        status: data.payoutStatus ?? ("invoiced" as const),
+        paidAt: data.paidAt ?? null,
+      }
+    : null;
+  const financials = resolveVerificationFinancials({
+    docType: data.docType,
+    agreedAmount: data.agreedAmount,
+    payout: payoutInput,
+  });
+  const fallbackBreakdown = calculatePayout(data.agreedAmount);
+  const taxFormatted =
+    financials.taxFormatted ?? formatIDR(fallbackBreakdown.taxAmount);
+  const netFormatted =
+    financials.netFormatted ?? formatIDR(fallbackBreakdown.netAmount);
+  const issuedDateDisplay =
+    formatVerificationDate(data.issuedAt) ?? data.issuedAt.slice(0, 10);
 
   return (
     <Document>
@@ -228,14 +252,10 @@ function DealForgePdfDocument({
           </View>
           <View>
             <Text style={styles.docBadge}>
-              {isMou
-                ? "MEMORANDUM OF UNDERSTANDING (MoU)"
-                : "OFFICIAL PAYOUT INVOICE"}
+              {getDocumentTypeLabel(data.docType).toUpperCase()}
             </Text>
             <Text style={styles.docNumber}>{data.docNumber}</Text>
-            <Text style={styles.docDate}>
-              Issued: {data.issuedAt.slice(0, 10)}
-            </Text>
+            <Text style={styles.docDate}>Issued: {issuedDateDisplay}</Text>
           </View>
         </View>
 
@@ -253,13 +273,19 @@ function DealForgePdfDocument({
             <View style={styles.row}>
               <Text style={styles.label}>Brand / Campaign</Text>
               <Text style={styles.value}>
-                {data.brandName} — {data.campaignTitle}
+                {formatCampaignDisplay({
+                  brandName: data.brandName,
+                  title: data.campaignTitle,
+                })}
               </Text>
             </View>
             <View style={styles.row}>
               <Text style={styles.label}>Creator</Text>
               <Text style={styles.value}>
-                {data.creatorName} ({data.creatorOrganization})
+                {formatCreatorDisplay({
+                  name: data.creatorName,
+                  organization: data.creatorOrganization,
+                })}
               </Text>
             </View>
             <View style={styles.row}>
@@ -278,13 +304,13 @@ function DealForgePdfDocument({
           <View style={styles.tableRow}>
             <Text style={{ flex: 2 }}>Gross Sponsorship Deal Value</Text>
             <Text style={{ flex: 1, textAlign: "right" }}>
-              {formatIDR(calc.grossAmount)}
+              {financials.grossFormatted}
             </Text>
           </View>
           <View style={styles.tableRow}>
             <Text style={{ flex: 2 }}>Withholding Tax (PPh 2.5%)</Text>
             <Text style={{ flex: 1, textAlign: "right", color: "#be123c" }}>
-              -{formatIDR(calc.taxAmount)}
+              -{taxFormatted}
             </Text>
           </View>
           <View style={[styles.tableRow, { backgroundColor: "#f8fafc" }]}>
@@ -299,19 +325,15 @@ function DealForgePdfDocument({
                 color: "#047857",
               }}
             >
-              {formatIDR(calc.netAmount)}
+              {netFormatted}
             </Text>
           </View>
 
           <View style={styles.terbilangBox}>
             <Text style={styles.terbilangLabel}>
-              {isMou
-                ? "Terbilang (Gross Deal Value):"
-                : "Terbilang (Net Payout Amount):"}
+              {financials.terbilangLabel}:
             </Text>
-            <Text style={styles.terbilangText}>
-              {terbilangIDR(displayAmount)}
-            </Text>
+            <Text style={styles.terbilangText}>{financials.terbilang}</Text>
           </View>
         </View>
 
@@ -342,13 +364,13 @@ function DealForgePdfDocument({
               <View style={styles.row}>
                 <Text style={styles.label}>Payout Status</Text>
                 <Text style={styles.value}>
-                  {(data.payoutStatus ?? "invoiced").toUpperCase()}
+                  {(financials.payoutStatusLabel ?? "Invoiced").toUpperCase()}
                 </Text>
               </View>
-              {data.paidAt && (
+              {financials.paidAtFormatted && (
                 <View style={styles.row}>
-                  <Text style={styles.label}>Paid Timestamp</Text>
-                  <Text style={styles.value}>{data.paidAt.slice(0, 10)}</Text>
+                  <Text style={styles.label}>Paid Date</Text>
+                  <Text style={styles.value}>{financials.paidAtFormatted}</Text>
                 </View>
               )}
               {data.proofUrl && (

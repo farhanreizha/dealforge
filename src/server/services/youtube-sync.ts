@@ -1,12 +1,6 @@
-export interface YouTubeSyncResult {
-  youtubeChannelId: string;
-  youtubeHandle: string;
-  subscriberCount: number;
-  avgViews: number;
-  engagementRate: number;
-  source: "youtube_api" | "mock_fallback";
-  syncedAt: string;
-}
+import type { YouTubeSyncResult } from "@/modules/media-kit/media-kit-module";
+
+export type { YouTubeSyncResult };
 
 export function buildMockYouTubeStats(
   handleOrChannel: string,
