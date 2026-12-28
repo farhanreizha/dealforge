@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { BrandCampaignsManager } from "@/components/brand-campaigns-manager";
@@ -11,6 +12,12 @@ import {
 import { formatIDR } from "@/lib/format";
 import { buildBrandWorkspace, workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
+
+export const metadata: Metadata = {
+  title: "Brand Campaigns — DealForge",
+  description:
+    "Manage sponsorship campaigns, monitor budget utilization, lock approved deals, and access verifiable MoU documents.",
+};
 
 export default async function BrandAdminDashboardPage() {
   const user = await requireSessionUser(["brand_admin"]);

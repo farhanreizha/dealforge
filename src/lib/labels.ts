@@ -9,6 +9,14 @@ export const DELIVERABLE_TYPE_LABELS: Record<DeliverableType, string> = {
   blog: "Blog / Article",
 };
 
+export const DELIVERABLE_TYPE_OPTIONS: readonly DeliverableType[] = [
+  "youtube_video",
+  "reels",
+  "tiktok",
+  "story",
+  "blog",
+];
+
 export const PAYOUT_STATUS_LABELS: Record<PayoutStatus, string> = {
   pending: "Pending",
   invoiced: "Invoiced",
