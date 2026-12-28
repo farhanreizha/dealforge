@@ -1,10 +1,10 @@
-import { NextResponse } from "next/server";
+import { fail, ok } from "@/modules/shared";
 import { getSessionUser } from "@/server/auth/session";
+import { moduleResultToResponse } from "@/server/http/module-result";
 
 export async function GET() {
   const user = await getSessionUser();
-  if (!user) {
-    return NextResponse.json({ user: null }, { status: 401 });
-  }
-  return NextResponse.json({ user });
+  return moduleResultToResponse(
+    user ? ok({ user }) : fail("UNAUTHORIZED", "Unauthorized")
+  );
 }
