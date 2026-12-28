@@ -84,7 +84,7 @@ export default async function PublicDocumentVerifyPage({
             <div className="border-b border-warning-border bg-warning-soft px-6 py-5 print:border-slate-300 print:bg-white">
               <div className="flex items-start gap-3">
                 <AlertTriangle
-                  className="mt-0.5 h-6 w-6 shrink-0 text-warning"
+                  className="mt-1 h-6 w-6 shrink-0 text-warning"
                   aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
@@ -106,7 +106,7 @@ export default async function PublicDocumentVerifyPage({
             <div className="bg-verified px-6 py-5 text-white print:border-b print:border-slate-300 print:bg-white print:text-ink">
               <div className="flex items-start gap-3">
                 <ShieldCheck
-                  className="mt-0.5 h-6 w-6 shrink-0 text-white print:text-verified"
+                  className="mt-1 h-6 w-6 shrink-0 text-white print:text-verified"
                   aria-hidden="true"
                 />
                 <div className="min-w-0 flex-1">
@@ -192,19 +192,19 @@ export default async function PublicDocumentVerifyPage({
                 </div>
                 <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                   <dt className="shrink-0 text-ink-muted">Deal Title</dt>
-                  <dd className="min-w-0 break-words font-medium text-ink sm:text-right">
+                  <dd className="min-w-0 wrap-break-words font-medium text-ink sm:text-right">
                     {doc.deal.title}
                   </dd>
                 </div>
                 <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                   <dt className="shrink-0 text-ink-muted">Brand &amp; Campaign</dt>
-                  <dd className="min-w-0 break-words font-medium text-ink sm:text-right">
+                  <dd className="min-w-0 wrap-break-words font-medium text-ink sm:text-right">
                     {campaignDisplay}
                   </dd>
                 </div>
                 <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                   <dt className="shrink-0 text-ink-muted">Creator</dt>
-                  <dd className="min-w-0 break-words font-medium text-ink sm:text-right">
+                  <dd className="min-w-0 wrap-break-words font-medium text-ink sm:text-right">
                     {creatorDisplay}
                   </dd>
                 </div>

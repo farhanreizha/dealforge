@@ -15,7 +15,7 @@ export function VerifyShellHeader() {
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 rounded-lg font-bold text-ink"
+            className="ml-4.75 inline-flex min-h-11 items-center gap-2.5 rounded-lg font-bold text-ink"
           >
             <span
               aria-hidden="true"
