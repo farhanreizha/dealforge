@@ -305,9 +305,69 @@ describe("Finance module (in-memory SQLite)", () => {
     expect(totalRow.getCell(7).value).toBe(300_000); // PPh 2.5%
     expect(totalRow.getCell(8).value).toBe(11_700_000); // Net
 
-    // Campaign budget sheet: header + 1 campaign = 2 rows, 60% utilization
+    // Campaign budget sheet: header + 1 campaign = 2 rows, 60% utilization, 0 overrun
     expect(budgets.rowCount).toBe(2);
     expect(budgets.getRow(2).getCell(7).value).toBe(8_000_000); // Remaining
     expect(budgets.getRow(2).getCell(8).value).toBe(60); // Utilization %
+    expect(budgets.getRow(2).getCell(9).value).toBe(0); // Overrun
+  });
+
+  it("enforces Draft Privacy on issueInvoice and confirmPayout", async () => {
+    const mod = createFinanceModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    const invOnDraft = await mod.issueInvoice(FINANCE, "deal_draft");
+    expect(invOnDraft).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+      message: "Deal not found",
+    });
+
+    const payOnDraft = await mod.confirmPayout(FINANCE, "deal_draft", {
+      proofUrl: "https://bank.example/receipt/draft-probe",
+    });
+    expect(payOnDraft).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+      message: "Deal not found",
+    });
+  });
+
+  it("uses persisted payout amounts and surfaces Soft Budget Overrun in Financial Ledger Export", async () => {
+    const mod = createFinanceModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Persist custom withholding on pay_ready and push cmp_1 into soft budget overrun (25M / 20M = 125%)
+    await ctx.db
+      .update(payouts)
+      .set({ grossAmount: 10_000_000, taxAmount: 200_000, netAmount: 9_800_000 })
+      .where(eq(payouts.id, "pay_ready"));
+
+    await ctx.db
+      .update(campaigns)
+      .set({ spentBudget: 25_000_000 })
+      .where(eq(campaigns.id, "cmp_1"));
+
+    const exported = await mod.exportFinancialReport(FINANCE);
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(Buffer.from(exported.data.buffer) as unknown as ArrayBuffer);
+
+    const ledger = wb.getWorksheet("Payouts & Deals Ledger");
+    const budgets = wb.getWorksheet("Campaign Budgets");
+    expect(ledger).toBeDefined();
+    expect(budgets).toBeDefined();
+    if (!ledger || !budgets) return;
+
+    // Total includes all visible deals: persisted pay_ready (10M / 200k / 9.8M) + calculated deal_active (2M / 50k / 1.95M)
+    const totalRow = ledger.getRow(4);
+    expect(totalRow.getCell(6).value).toBe(12_000_000);
+    expect(totalRow.getCell(7).value).toBe(250_000);
+    expect(totalRow.getCell(8).value).toBe(11_750_000);
+
+    // Campaign budget sheet surfaces unclamped utilization (125%) and 5M overrun
+    expect(budgets.getRow(2).getCell(7).value).toBe(0); // Remaining
+    expect(budgets.getRow(2).getCell(8).value).toBe(125); // Utilization %
+    expect(budgets.getRow(2).getCell(9).value).toBe(5_000_000); // Overrun
   });
 });

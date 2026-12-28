@@ -154,7 +154,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
               id: `cp_${crypto.randomUUID().slice(0, 8)}`,
               userId: actor.id,
               niche: parsed.data.niche,
-              bio: parsed.data.bio,
+              bio: parsed.data.bio ?? "",
               youtubeHandle: parsed.data.youtubeHandle ?? null,
               youtubeChannelId: parsed.data.youtubeChannelId ?? null,
               subscriberCount: parsed.data.subscriberCount ?? 0,
@@ -172,7 +172,7 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
           .update(creatorProfiles)
           .set({
             niche: parsed.data.niche,
-            bio: parsed.data.bio,
+            bio: parsed.data.bio !== undefined ? parsed.data.bio : existing.bio,
             youtubeHandle:
               parsed.data.youtubeHandle !== undefined
                 ? parsed.data.youtubeHandle
@@ -204,7 +204,11 @@ export function createMediaKitModule(deps: MediaKitModuleDeps): MediaKitModule {
 
       const parsed = syncYouTubeSchema.safeParse(input);
       if (!parsed.success) {
-        return fail("VALIDATION_ERROR", "Invalid sync parameters");
+        return fail(
+          "VALIDATION_ERROR",
+          "Invalid sync parameters",
+          parsed.error.flatten().fieldErrors
+        );
       }
 
       // Network call happens outside any transaction.

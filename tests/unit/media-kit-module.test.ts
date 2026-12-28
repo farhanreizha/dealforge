@@ -94,6 +94,7 @@ describe("Media Kit module (in-memory SQLite + stub YouTube source)", () => {
       niche: "Tech & Productivity",
       bio: "Keyboards and desk setups.",
       youtubeHandle: "rakatech",
+      youtubeChannelId: "UC_RAKA_01",
       subscriberCount: 250_000,
       rateCard: { youtube_video: 15_000_000, reels: 4_000_000 },
     });
@@ -101,26 +102,40 @@ describe("Media Kit module (in-memory SQLite + stub YouTube source)", () => {
     if (!created.ok) return;
     expect(created.data.created).toBe(true);
     expect(created.data.profile.youtubeHandle).toBe("@rakatech");
+    expect(created.data.profile.youtubeChannelId).toBe("UC_RAKA_01");
     expect(created.data.profile.subscriberCount).toBe(250_000);
     expect(JSON.parse(created.data.profile.rateCardJson)).toEqual({
       youtube_video: 15_000_000,
       reels: 4_000_000,
     });
 
-    // Update without stats/rateCard keeps the stored values (the UI always sends handle and channel id)
+    // Partial update omitting bio, handles, stats, and rateCard preserves stored values
     const updated = await mod.saveMediaKit(CREATOR, {
       niche: "Tech Reviews",
-      bio: "Updated bio.",
-      youtubeHandle: "@rakatech",
     });
     expect(updated.ok).toBe(true);
     if (!updated.ok) return;
     expect(updated.data.created).toBe(false);
     expect(updated.data.profile.id).toBe(created.data.profile.id);
     expect(updated.data.profile.niche).toBe("Tech Reviews");
+    expect(updated.data.profile.bio).toBe("Keyboards and desk setups.");
     expect(updated.data.profile.subscriberCount).toBe(250_000);
     expect(updated.data.profile.youtubeHandle).toBe("@rakatech");
+    expect(updated.data.profile.youtubeChannelId).toBe("UC_RAKA_01");
     expect(JSON.parse(updated.data.profile.rateCardJson).reels).toBe(4_000_000);
+
+    // Explicit empty strings / null clear optional handle and channel id
+    const cleared = await mod.saveMediaKit(CREATOR, {
+      niche: "Tech Reviews",
+      bio: "Updated bio.",
+      youtubeHandle: "",
+      youtubeChannelId: null,
+    });
+    expect(cleared.ok).toBe(true);
+    if (!cleared.ok) return;
+    expect(cleared.data.profile.bio).toBe("Updated bio.");
+    expect(cleared.data.profile.youtubeHandle).toBeNull();
+    expect(cleared.data.profile.youtubeChannelId).toBeNull();
 
     const rows = await ctx.db.select().from(creatorProfiles);
     expect(rows).toHaveLength(1);
@@ -141,6 +156,9 @@ describe("Media Kit module (in-memory SQLite + stub YouTube source)", () => {
       code: "VALIDATION_ERROR",
       message: "Invalid sync parameters",
     });
+    if (!invalid.ok) {
+      expect(invalid.details?.youtubeHandle).toBeDefined();
+    }
 
     const first = await mod.syncYouTube(CREATOR, { youtubeHandle: "@rakatech" });
     expect(first.ok).toBe(true);
@@ -300,5 +318,36 @@ describe("YouTube stats adapter (offline)", () => {
         now,
       })
     ).toEqual(expected);
+  });
+
+  it("handles non-numeric YouTube statistics and missing channel id without producing NaN or empty ids", async () => {
+    const fetchImpl = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            items: [
+              {
+                statistics: {
+                  subscriberCount: "not-a-number",
+                  viewCount: "invalid",
+                  videoCount: "NaN",
+                },
+              },
+            ],
+          }),
+          { status: 200 }
+        )
+    );
+
+    const result = await fetchYouTubeChannelStats(
+      { youtubeHandle: "@malformed" },
+      { apiKey: "test-key", fetchImpl: fetchImpl as unknown as typeof fetch, now }
+    );
+
+    expect(result.youtubeChannelId).toBe("UC_UNKNOWN");
+    expect(result.subscriberCount).toBe(0);
+    expect(result.avgViews).toBe(0);
+    expect(result.engagementRate).toBe(4.5);
+    expect(Number.isFinite(result.engagementRate)).toBe(true);
   });
 });

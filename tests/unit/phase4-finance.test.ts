@@ -37,7 +37,7 @@ describe("Analytics Aggregation Helpers", () => {
     expect(activePoint?.totalValue).toBe(30_000_000);
   });
 
-  it("computes campaign budget remaining and utilization percentage", () => {
+  it("computes campaign budget remaining, overrun, and unclamped utilization percentage", () => {
     const data = buildCampaignBudgetData([
       {
         id: "cmp_1",
@@ -46,12 +46,26 @@ describe("Analytics Aggregation Helpers", () => {
         totalBudget: 100_000_000,
         spentBudget: 35_000_000,
       },
+      {
+        id: "cmp_2",
+        title: "Q4 Overrun Campaign",
+        brandName: "NovaGear",
+        totalBudget: 100_000_000,
+        spentBudget: 125_000_000,
+      },
     ]);
 
     expect(data[0]).toMatchObject({
       spentBudget: 35_000_000,
       remainingBudget: 65_000_000,
+      overrunAmount: 0,
       utilizationPct: 35,
+    });
+    expect(data[1]).toMatchObject({
+      spentBudget: 125_000_000,
+      remainingBudget: 0,
+      overrunAmount: 25_000_000,
+      utilizationPct: 125,
     });
   });
 });
