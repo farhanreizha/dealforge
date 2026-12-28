@@ -39,20 +39,29 @@ export const createDeliverableSchema = z.object({
   dueDate: z.string().regex(isoDateRegex, "Due date must use YYYY-MM-DD format"),
 });
 
-export const updateDeliverableSchema = z.object({
-  type: z.enum(DELIVERABLE_TYPES).optional(),
-  title: z
-    .string()
-    .trim()
-    .min(3, "Deliverable title must be at least 3 characters")
-    .max(160)
-    .optional(),
-  description: z.string().trim().max(1000).optional(),
-  dueDate: z
-    .string()
-    .regex(isoDateRegex, "Due date must use YYYY-MM-DD format")
-    .optional(),
-});
+export const updateDeliverableSchema = z
+  .object({
+    type: z.enum(DELIVERABLE_TYPES).optional(),
+    title: z
+      .string()
+      .trim()
+      .min(3, "Deliverable title must be at least 3 characters")
+      .max(160)
+      .optional(),
+    description: z.string().trim().max(1000).optional(),
+    dueDate: z
+      .string()
+      .regex(isoDateRegex, "Due date must use YYYY-MM-DD format")
+      .optional(),
+  })
+  .refine(
+    (data) =>
+      data.type !== undefined ||
+      data.title !== undefined ||
+      data.description !== undefined ||
+      data.dueDate !== undefined,
+    { message: "At least one field must be provided to update a deliverable" }
+  );
 
 export const submitDeliverableUrlSchema = z.discriminatedUnion("kind", [
   z.object({

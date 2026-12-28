@@ -352,4 +352,166 @@ describe("Deal module (in-memory SQLite)", () => {
       "DEAL_LOCKED_MOU_ISSUED",
     ]);
   });
+
+  it("blocks submitting drafts to closed campaigns and resubmitting to archived campaigns", async () => {
+    const dealModule = createDealModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Create a draft while campaign is open
+    const draft = await dealModule.createPitch(CREATOR, {
+      mode: "draft",
+      campaignId: "cmp_open",
+      title: "Draft before close",
+      pitchSummary: "",
+      agreedAmount: 0,
+    });
+    expect(draft.ok).toBe(true);
+    if (!draft.ok) return;
+
+    // Also create a submitted pitch and return it before close
+    const submitted = await dealModule.createPitch(CREATOR, {
+      mode: "submitted",
+      campaignId: "cmp_open",
+      title: "In-flight pitch before close",
+      pitchSummary:
+        "Comprehensive review with latency charts and pinned affiliate links.",
+      agreedAmount: 2_500_000,
+    });
+    expect(submitted.ok).toBe(true);
+    if (!submitted.ok) return;
+    await dealModule.reviewDeal(MANAGER, submitted.data.deal.id, {
+      decision: "returned",
+      returnReason: "Please clarify turnaround timeline.",
+    });
+
+    // Close the campaign
+    await ctx.db
+      .update(campaigns)
+      .set({ status: "closed" })
+      .where(eq(campaigns.id, "cmp_open"));
+
+    // Submitting an unsubmitted draft to a closed campaign is blocked
+    const submitDraftAfterClose = await dealModule.revisePitch(
+      CREATOR,
+      draft.data.deal.id,
+      {
+        mode: "submitted",
+        title: "Trying to submit after close",
+        pitchSummary:
+          "Detailed review scope submitted after the campaign was already closed.",
+        agreedAmount: 2_000_000,
+      }
+    );
+    expect(submitDraftAfterClose).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // An already-returned pitch can still be resubmitted on a closed campaign
+    const resubmitReturnedOnClosed = await dealModule.revisePitch(
+      CREATOR,
+      submitted.data.deal.id,
+      {
+        mode: "submitted",
+        title: "In-flight pitch updated",
+        pitchSummary:
+          "Comprehensive review with 7-day turnaround and latency benchmarks.",
+        agreedAmount: 2_500_000,
+      }
+    );
+    expect(resubmitReturnedOnClosed).toMatchObject({ ok: true });
+
+    // Return again and archive the campaign -> resubmission is now blocked
+    await dealModule.reviewDeal(MANAGER, submitted.data.deal.id, {
+      decision: "returned",
+      returnReason: "Add one more B-roll shot.",
+    });
+    await ctx.db
+      .update(campaigns)
+      .set({ status: "archived" })
+      .where(eq(campaigns.id, "cmp_open"));
+
+    const resubmitOnArchived = await dealModule.revisePitch(
+      CREATOR,
+      submitted.data.deal.id,
+      {
+        mode: "submitted",
+        title: "Trying to resubmit to archived campaign",
+        pitchSummary:
+          "Updated proposal after campaign was archived by brand admin.",
+        agreedAmount: 2_500_000,
+      }
+    );
+    expect(resubmitOnArchived).toMatchObject({ ok: false, code: "CONFLICT" });
+  });
+
+  it("separates FORBIDDEN vs CONFLICT in reviewDeal and releases spentBudget when rejecting an active Deal", async () => {
+    const dealModule = createDealModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    const submitted = await dealModule.createPitch(CREATOR, {
+      mode: "submitted",
+      campaignId: "cmp_open",
+      title: "Keyboard Deep-Dive Sponsorship",
+      pitchSummary:
+        "Full teardown, switch sound test, and long-term typing impression video.",
+      agreedAmount: 3_000_000,
+    });
+    expect(submitted.ok).toBe(true);
+    if (!submitted.ok) return;
+    const dealId = submitted.data.deal.id;
+
+    // Creator cannot review their own visible pitch -> FORBIDDEN
+    const creatorReview = await dealModule.reviewDeal(CREATOR, dealId, {
+      decision: "active",
+    });
+    expect(creatorReview).toMatchObject({ ok: false, code: "FORBIDDEN" });
+
+    // Brand Admin locks deal -> spentBudget 8,000,000 -> 11,000,000
+    const locked = await dealModule.reviewDeal(BRAND_ADMIN, dealId, {
+      decision: "active",
+    });
+    expect(locked.ok).toBe(true);
+
+    // Brand Admin locking an already active deal -> CONFLICT (invalid state transition)
+    const relock = await dealModule.reviewDeal(BRAND_ADMIN, dealId, {
+      decision: "active",
+    });
+    expect(relock).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // Brand Admin returning an active deal -> CONFLICT (not defined in state machine)
+    const returnActive = await dealModule.reviewDeal(BRAND_ADMIN, dealId, {
+      decision: "returned",
+      returnReason: "Cannot return an active deal.",
+    });
+    expect(returnActive).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // Campaign Manager rejecting an active deal -> FORBIDDEN (Brand Admin only)
+    const managerRejectActive = await dealModule.reviewDeal(MANAGER, dealId, {
+      decision: "rejected",
+      returnReason: "Out of scope.",
+    });
+    expect(managerRejectActive).toMatchObject({ ok: false, code: "FORBIDDEN" });
+
+    // Brand Admin rejects active deal -> releases 3,000,000 back to spentBudget & logs DEAL_REJECTED
+    const cancelled = await dealModule.reviewDeal(BRAND_ADMIN, dealId, {
+      decision: "rejected",
+      returnReason: "Product launch postponed indefinitely.",
+    });
+    expect(cancelled.ok).toBe(true);
+    if (!cancelled.ok) return;
+    expect(cancelled.data.deal.status).toBe("rejected");
+
+    const [campaignAfter] = await ctx.db
+      .select()
+      .from(campaigns)
+      .where(eq(campaigns.id, "cmp_open"));
+    expect(campaignAfter.spentBudget).toBe(8_000_000);
+
+    const logs = await ctx.db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.dealId, dealId));
+    const rejectLog = logs.at(-1);
+    expect(rejectLog?.action).toBe("DEAL_REJECTED");
+    expect(JSON.parse(rejectLog?.payloadJson ?? "{}")).toMatchObject({
+      previousStatus: "active",
+      releasedBudget: 3_000_000,
+    });
+  });
 });

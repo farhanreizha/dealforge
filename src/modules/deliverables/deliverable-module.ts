@@ -284,10 +284,11 @@ export function createDeliverableModule(
 
         const parsed = updateDeliverableSchema.safeParse(input);
         if (!parsed.success) {
+          const flattened = parsed.error.flatten();
           return fail(
             "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
+            flattened.formErrors[0] ?? "Validation failed",
+            flattened.fieldErrors
           );
         }
 
@@ -634,7 +635,7 @@ export function createDeliverableModule(
           .where(eq(deliverables.dealId, deal.id));
 
         let dealAdvancedToFinance = false;
-        let createdPayout: PayoutRecord | null = null;
+        let queuedPayout: PayoutRecord | null = null;
 
         if (
           shouldAdvanceDealToFinance(allDeliverables.map((d) => d.status)) &&
@@ -671,7 +672,9 @@ export function createDeliverableModule(
                 createdAt: nowIso,
               })
               .returning();
-            createdPayout = payoutRow;
+            queuedPayout = payoutRow;
+          } else {
+            queuedPayout = existingPayout;
           }
 
           await tx.insert(activityLogs).values({
@@ -683,7 +686,7 @@ export function createDeliverableModule(
               "All deliverables are live verified. Deal automatically transitioned to Ready for Finance and payout queued.",
             payloadJson: JSON.stringify({
               deliverableCount: allDeliverables.length,
-              payoutId: createdPayout?.id ?? null,
+              payoutId: queuedPayout.id,
             }),
             createdAt: nowIso,
           });
@@ -696,7 +699,7 @@ export function createDeliverableModule(
           data: {
             deliverable: updatedDel,
             dealAdvancedToFinance,
-            payout: createdPayout,
+            payout: queuedPayout,
           },
         };
       });
@@ -841,10 +844,23 @@ export function createDeliverableModule(
             "Revision notes can only be updated while the deal is active"
           );
         }
+        if (
+          deliverable.status !== "in_review" &&
+          deliverable.status !== "revision_requested"
+        ) {
+          return fail(
+            "CONFLICT",
+            "Revision notes can only be updated while the deliverable is in review or revision requested"
+          );
+        }
 
         const parsed = toggleRevisionNoteSchema.safeParse(input);
         if (!parsed.success) {
-          return fail("VALIDATION_ERROR", "Validation failed");
+          return fail(
+            "VALIDATION_ERROR",
+            "Validation failed",
+            parsed.error.flatten().fieldErrors
+          );
         }
 
         const [updated] = await tx
