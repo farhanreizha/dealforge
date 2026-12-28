@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq, like, sql } from "drizzle-orm";
 import {
   pitchSubmissionSchema,
   reviewDealSchema,
@@ -11,7 +11,12 @@ import {
 } from "@/modules/deals/state-machine";
 import { canViewDeal } from "@/modules/deals/visibility";
 import { issueDocumentInTx } from "@/modules/documents";
-import { generateDealCode } from "@/modules/documents/numbering";
+import {
+  computeNextSequence,
+  generateDealCode,
+  getDealCodePrefix,
+  getUniqueConstraintMessage,
+} from "@/modules/documents/numbering";
 import type { SessionUser } from "@/server/auth/session";
 import type { DealForgeDb } from "@/server/db";
 import {
@@ -169,31 +174,56 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
             ? (buildMediaKitSnapshot(profile, nowIso) ?? "{}")
             : "{}";
 
-        const [countRow] = await tx
-          .select({ count: sql<number>`count(*)` })
-          .from(deals);
-        const nextSeq = Number(countRow?.count ?? 0) + 1;
+        const codePrefix = getDealCodePrefix(nowDate);
+        const existingCodeRows = await tx
+          .select({ code: deals.code })
+          .from(deals)
+          .where(like(deals.code, `${codePrefix}%`));
+        let nextSeq = computeNextSequence(
+          existingCodeRows.map((row) => row.code)
+        );
 
-        const dealId = `deal_${crypto.randomUUID().slice(0, 8)}`;
-        const code = generateDealCode(nextSeq, nowDate);
+        let inserted: DealRecord | undefined;
+        const maxInsertAttempts = 5;
+        for (let attempt = 0; attempt < maxInsertAttempts; attempt++) {
+          const dealId = `deal_${crypto.randomUUID().slice(0, 8)}`;
+          const code = generateDealCode(nextSeq, nowDate);
+          try {
+            const [row] = await tx
+              .insert(deals)
+              .values({
+                id: dealId,
+                code,
+                campaignId: campaign.id,
+                creatorId: actor.id,
+                title: parsed.data.title,
+                pitchSummary: parsed.data.pitchSummary,
+                agreedAmount: parsed.data.agreedAmount,
+                status: parsed.data.mode,
+                returnReason: null,
+                mediaKitSnapshotJson: snapshotJson,
+                createdAt: nowIso,
+                updatedAt: nowIso,
+              })
+              .returning();
+            inserted = row;
+            break;
+          } catch (err) {
+            const constraint = getUniqueConstraintMessage(err);
+            if (
+              constraint?.includes("deals.code") &&
+              attempt + 1 < maxInsertAttempts
+            ) {
+              nextSeq += 1;
+              continue;
+            }
+            throw err;
+          }
+        }
 
-        const [inserted] = await tx
-          .insert(deals)
-          .values({
-            id: dealId,
-            code,
-            campaignId: campaign.id,
-            creatorId: actor.id,
-            title: parsed.data.title,
-            pitchSummary: parsed.data.pitchSummary,
-            agreedAmount: parsed.data.agreedAmount,
-            status: parsed.data.mode,
-            returnReason: null,
-            mediaKitSnapshotJson: snapshotJson,
-            createdAt: nowIso,
-            updatedAt: nowIso,
-          })
-          .returning();
+        if (!inserted) {
+          throw new Error("Unable to allocate unique deal code");
+        }
 
         await tx.insert(activityLogs).values({
           id: `log_${crypto.randomUUID().slice(0, 8)}`,

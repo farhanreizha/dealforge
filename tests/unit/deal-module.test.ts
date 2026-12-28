@@ -5,6 +5,7 @@ import {
   activityLogs,
   campaigns,
   creatorProfiles,
+  deals,
   documents,
   users,
 } from "@/server/db/schema";
@@ -513,5 +514,36 @@ describe("Deal module (in-memory SQLite)", () => {
       previousStatus: "active",
       releasedBudget: 3_000_000,
     });
+  });
+
+  it("allocates monotonic MAX + 1 deal codes without colliding after row deletions", async () => {
+    const dealModule = createDealModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    const first = await dealModule.createPitch(CREATOR, {
+      mode: "draft",
+      campaignId: "cmp_open",
+      title: "First Draft",
+    });
+    const second = await dealModule.createPitch(CREATOR, {
+      mode: "draft",
+      campaignId: "cmp_open",
+      title: "Second Draft",
+    });
+    expect(first.ok && second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+    expect(first.data.deal.code).toBe("DF-2026-001");
+    expect(second.data.deal.code).toBe("DF-2026-002");
+
+    // Delete the first deal so COUNT(*) drops to 1; MAX + 1 must still allocate DF-2026-003
+    await ctx.db.delete(deals).where(eq(deals.id, first.data.deal.id));
+
+    const third = await dealModule.createPitch(CREATOR, {
+      mode: "draft",
+      campaignId: "cmp_open",
+      title: "Third Draft",
+    });
+    expect(third.ok).toBe(true);
+    if (!third.ok) return;
+    expect(third.data.deal.code).toBe("DF-2026-003");
   });
 });

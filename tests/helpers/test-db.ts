@@ -66,6 +66,7 @@ const SCHEMA_STATEMENTS = [
     metadata_json TEXT NOT NULL DEFAULT '{}',
     issued_at TEXT NOT NULL
   );`,
+  `CREATE UNIQUE INDEX documents_deal_type_uniq ON documents (deal_id, doc_type);`,
   `CREATE TABLE deliverables (
     id TEXT PRIMARY KEY NOT NULL,
     deal_id TEXT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
