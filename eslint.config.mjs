@@ -19,6 +19,8 @@ const eslintConfig = [
       "build/**",
       "next-env.d.ts",
       ".agents/**",
+      "playwright-report/**",
+      "test-results/**",
     ],
   },
 ];
