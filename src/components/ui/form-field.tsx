@@ -1,8 +1,4 @@
-import type {
-  InputHTMLAttributes,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from "react";
+import type { ComponentPropsWithRef } from "react";
 import { cn } from "@/lib/utils";
 
 const BASE_CONTROL_CLASS =
@@ -13,6 +9,7 @@ const ERROR_CONTROL_CLASS = "border-danger focus:border-danger";
 export interface FormFieldProps {
   id: string;
   label: string;
+  labelRight?: React.ReactNode;
   required?: boolean;
   hint?: string;
   error?: string | null;
@@ -23,6 +20,7 @@ export interface FormFieldProps {
 export function FormField({
   id,
   label,
+  labelRight,
   required = false,
   hint,
   error,
@@ -34,17 +32,34 @@ export function FormField({
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label
-        htmlFor={id}
-        className="block text-xs font-semibold text-ink-secondary"
-      >
-        {label}
-        {required && (
-          <span aria-hidden="true" className="ml-0.5 text-danger">
-            *
-          </span>
-        )}
-      </label>
+      {labelRight ? (
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor={id}
+            className="block text-xs font-semibold text-ink-secondary"
+          >
+            {label}
+            {required && (
+              <span aria-hidden="true" className="ml-0.5 text-danger">
+                *
+              </span>
+            )}
+          </label>
+          {labelRight}
+        </div>
+      ) : (
+        <label
+          htmlFor={id}
+          className="block text-xs font-semibold text-ink-secondary"
+        >
+          {label}
+          {required && (
+            <span aria-hidden="true" className="ml-0.5 text-danger">
+              *
+            </span>
+          )}
+        </label>
+      )}
       {children}
       {hint && !error && (
         <p id={hintId} className="text-xs text-ink-muted">
@@ -60,7 +75,7 @@ export function FormField({
   );
 }
 
-export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends ComponentPropsWithRef<"input"> {
   hasError?: boolean;
 }
 
@@ -78,8 +93,7 @@ export function Input({ hasError, className, ...props }: InputProps) {
   );
 }
 
-export interface TextareaProps
-  extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+export interface TextareaProps extends ComponentPropsWithRef<"textarea"> {
   hasError?: boolean;
 }
 
@@ -97,7 +111,7 @@ export function Textarea({ hasError, className, ...props }: TextareaProps) {
   );
 }
 
-export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
+export interface SelectProps extends ComponentPropsWithRef<"select"> {
   hasError?: boolean;
 }
 

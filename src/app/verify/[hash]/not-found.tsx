@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { buttonVariants } from "@/components/ui";
 import { VerifyShellHeader } from "@/components/verify-shell-header";
 
 export default function VerifyDocumentNotFound() {
@@ -52,14 +53,14 @@ export default function VerifyDocumentNotFound() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+                className={buttonVariants({ variant: "primary", size: "md" })}
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Return to DealForge
               </Link>
               <Link
                 href="/login"
-                className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-border-strong hover:bg-surface-subtle"
+                className={buttonVariants({ variant: "secondary", size: "md" })}
               >
                 Open 4-Role Demo
               </Link>

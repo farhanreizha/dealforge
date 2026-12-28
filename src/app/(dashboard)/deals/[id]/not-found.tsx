@@ -1,24 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, Lock } from "lucide-react";
-import { buttonVariants } from "@/components/ui";
+import { BrandMark, buttonVariants } from "@/components/ui";
 
 export default function DealRoomNotFound() {
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
       <header className="border-b border-border bg-surface-elevated/95">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 font-display font-bold text-ink"
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-band-ink font-display text-xs font-bold text-band-ink-foreground"
-            >
-              DF
-            </span>
-            <span className="text-base tracking-tight">DealForge</span>
-          </Link>
+          <BrandMark />
         </div>
       </header>
 

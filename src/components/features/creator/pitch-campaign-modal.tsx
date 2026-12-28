@@ -6,6 +6,7 @@ import { AlertTriangle, Calendar, Save, Send } from "lucide-react";
 import {
   AlertBanner,
   Button,
+  FormField,
   Input,
   ModalDialog,
   Textarea,
@@ -300,14 +301,12 @@ export function PitchCampaignModal({
               noValidate
               className="space-y-4"
             >
-              <div>
-                <label
-                  htmlFor="pitch-title"
-                  className="block text-xs font-semibold text-ink-secondary"
-                >
-                  Pitch Title
-                </label>
-                <input
+              <FormField
+                id="pitch-title"
+                label="Pitch Title"
+                error={fieldErrors.title}
+              >
+                <Input
                   ref={titleInputRef}
                   id="pitch-title"
                   required
@@ -315,31 +314,18 @@ export function PitchCampaignModal({
                   maxLength={160}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.title)}
+                  hasError={Boolean(fieldErrors.title)}
                   aria-describedby={
                     fieldErrors.title ? "pitch-title-error" : undefined
                   }
-                  className="mt-1.5 min-h-11 w-full rounded-xl border border-border bg-surface-elevated px-3.5 py-2.5 text-sm text-ink focus:border-accent focus:outline-none sm:min-h-10"
+                  className="min-h-11 sm:min-h-10"
                 />
-                {fieldErrors.title && (
-                  <p
-                    id="pitch-title-error"
-                    role="alert"
-                    className="mt-1 text-xs font-medium text-danger"
-                  >
-                    {fieldErrors.title}
-                  </p>
-                )}
-              </div>
+              </FormField>
 
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="pitch-summary"
-                    className="block text-xs font-semibold text-ink-secondary"
-                  >
-                    Content Concept &amp; Pitch Summary
-                  </label>
+              <FormField
+                id="pitch-summary"
+                label="Content Concept & Pitch Summary"
+                labelRight={
                   <span
                     id="pitch-summary-count"
                     className={`font-mono text-xs tabular-nums ${
@@ -350,7 +336,9 @@ export function PitchCampaignModal({
                   >
                     {summaryCharCount} / {PITCH_MIN_CHARS} min chars
                   </span>
-                </div>
+                }
+                error={fieldErrors.pitchSummary}
+              >
                 <Textarea
                   id="pitch-summary"
                   rows={4}
@@ -364,58 +352,49 @@ export function PitchCampaignModal({
                       ? "pitch-summary-count pitch-summary-error"
                       : "pitch-summary-count"
                   }
-                  className="mt-1.5 leading-relaxed"
+                  className="leading-relaxed"
                 />
-                {fieldErrors.pitchSummary && (
-                  <p
-                    id="pitch-summary-error"
-                    role="alert"
-                    className="mt-1 text-xs font-medium text-danger"
-                  >
-                    {fieldErrors.pitchSummary}
-                  </p>
-                )}
-              </div>
+              </FormField>
 
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="pitch-amount"
-                    className="block text-xs font-semibold text-ink-secondary"
-                  >
-                    Proposed Deal Value (IDR)
-                  </label>
-                  <span
-                    id="pitch-amount-preview"
-                    className="font-mono text-xs font-semibold tabular-nums text-ink"
-                  >
-                    {formatIDR(numericAmount)}
-                  </span>
-                </div>
-                <Input
+              <div className="space-y-1.5">
+                <FormField
                   id="pitch-amount"
-                  type="number"
-                  min={0}
-                  step={500_000}
-                  value={agreedAmount}
-                  onChange={(e) => setAgreedAmount(e.target.value)}
-                  hasError={Boolean(fieldErrors.agreedAmount)}
-                  aria-describedby={
-                    fieldErrors.agreedAmount
-                      ? "pitch-amount-preview pitch-amount-error"
-                      : "pitch-amount-preview"
+                  label="Proposed Deal Value (IDR)"
+                  labelRight={
+                    <span
+                      id="pitch-amount-preview"
+                      className="font-mono text-xs font-semibold tabular-nums text-ink"
+                    >
+                      {formatIDR(numericAmount)}
+                    </span>
                   }
-                  className="mt-1.5 min-h-11 font-mono tabular-nums sm:min-h-10"
-                />
+                  error={fieldErrors.agreedAmount}
+                >
+                  <Input
+                    id="pitch-amount"
+                    type="number"
+                    min={0}
+                    step={500_000}
+                    value={agreedAmount}
+                    onChange={(e) => setAgreedAmount(e.target.value)}
+                    hasError={Boolean(fieldErrors.agreedAmount)}
+                    aria-describedby={
+                      fieldErrors.agreedAmount
+                        ? "pitch-amount-preview pitch-amount-error"
+                        : "pitch-amount-preview"
+                    }
+                    className="min-h-11 font-mono tabular-nums sm:min-h-10"
+                  />
+                </FormField>
                 {numericAmount < 100_000 && (
-                  <p className="mt-1 text-xs text-ink-muted">
+                  <p className="text-xs text-ink-muted">
                     Minimum Rp100.000 required to submit (Rp0 allowed for
                     private drafts).
                   </p>
                 )}
                 {campaign.totalBudget > 0 &&
                   numericAmount > campaign.totalBudget && (
-                    <p className="mt-1 text-xs font-medium text-warning">
+                    <p className="text-xs font-medium text-warning">
                       Exceeds campaign budget of{" "}
                       <span className="font-mono tabular-nums">
                         {formatIDR(campaign.totalBudget)}
@@ -423,15 +402,6 @@ export function PitchCampaignModal({
                       .
                     </p>
                   )}
-                {fieldErrors.agreedAmount && (
-                  <p
-                    id="pitch-amount-error"
-                    role="alert"
-                    className="mt-1 text-xs font-medium text-danger"
-                  >
-                    {fieldErrors.agreedAmount}
-                  </p>
-                )}
 
                 {rateCardEntries.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Printer } from "lucide-react";
+import { Button } from "@/components/ui";
 
 interface VerifyDocumentActionsProps {
   verifyHash: string;
@@ -84,10 +85,11 @@ export function VerifyDocumentActions({
   return (
     <div className="flex flex-col gap-1.5 print:hidden">
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => handleCopy(verifyHash, "hash", "Verification hash")}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-border-strong hover:bg-surface-subtle active:bg-surface-subtle"
+          className="min-h-11 rounded-full px-3.5 text-ink hover:bg-surface-subtle active:bg-surface-subtle"
         >
           {copiedField === "hash" ? (
             <Check className="h-3.5 w-3.5 text-verified" aria-hidden="true" />
@@ -95,12 +97,13 @@ export function VerifyDocumentActions({
             <Copy className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
           )}
           {copiedField === "hash" ? "Hash copied" : "Copy hash"}
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => handleCopy(docNumber, "number", "Document number")}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-border-strong hover:bg-surface-subtle active:bg-surface-subtle"
+          className="min-h-11 rounded-full px-3.5 text-ink hover:bg-surface-subtle active:bg-surface-subtle"
         >
           {copiedField === "number" ? (
             <Check className="h-3.5 w-3.5 text-verified" aria-hidden="true" />
@@ -108,16 +111,17 @@ export function VerifyDocumentActions({
             <Copy className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
           )}
           {copiedField === "number" ? "Number copied" : "Copy doc number"}
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => window.print()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-border-strong hover:bg-surface-subtle active:bg-surface-subtle"
+          className="min-h-11 rounded-full px-3.5 text-ink hover:bg-surface-subtle active:bg-surface-subtle"
         >
           <Printer className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
           Print receipt
-        </button>
+        </Button>
       </div>
 
       {copyError ? (

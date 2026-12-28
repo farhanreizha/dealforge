@@ -7,7 +7,14 @@ import {
   type ExploreCampaignItem,
   type MediaKitPreview,
 } from "@/components/features/creator/pitch-campaign-modal";
-import { Button, CampaignStatusBadge, EmptyState } from "@/components/ui";
+import {
+  Button,
+  CampaignStatusBadge,
+  EmptyState,
+  FilterPill,
+  SectionHeader,
+  SurfaceCard,
+} from "@/components/ui";
 import { formatIDR } from "@/lib/format";
 import { formatShortDate } from "@/modules/creator/workspace";
 
@@ -41,70 +48,59 @@ export function CreatorExploreCampaigns({
   return (
     <section
       id="explore-campaigns"
-      aria-labelledby="explore-campaigns-heading"
+      aria-label="Explore Brand Campaigns"
       className="space-y-4"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2
-            id="explore-campaigns-heading"
-            className="font-display text-lg font-bold tracking-tight text-ink"
-          >
+      <SectionHeader
+        title={
+          <>
             Explore Brand Campaigns{" "}
             <span className="font-mono text-sm font-medium tabular-nums text-ink-muted">
               ({visibleCampaigns.length})
             </span>
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Pitch open sponsorship briefs with an immutable snapshot of your
-            Media Kit.
-          </p>
-        </div>
-
-        {campaigns.length > 0 && (
-          <button
-            type="button"
-            aria-pressed={openOnly}
-            onClick={() => setOpenOnly((prev) => !prev)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition sm:min-h-9 ${
-              openOnly
-                ? "border-accent bg-accent text-accent-foreground"
-                : "border-border bg-surface-elevated text-ink-secondary hover:border-border-strong hover:text-ink"
-            }`}
-          >
-            Open only
-            <span
-              className={`font-mono text-xs tabular-nums ${
-                openOnly ? "text-accent-foreground/85" : "text-ink-muted"
-              }`}
+          </>
+        }
+        subtitle="Pitch open sponsorship briefs with an immutable snapshot of your Media Kit."
+        action={
+          campaigns.length > 0 ? (
+            <FilterPill
+              active={openOnly}
+              count={openCount}
+              onClick={() => setOpenOnly((prev) => !prev)}
             >
-              {openCount}
-            </span>
-          </button>
-        )}
-      </div>
+              Open only
+            </FilterPill>
+          ) : undefined
+        }
+      />
 
       {visibleCampaigns.length === 0 ? (
-        <EmptyState
-          className="rounded-2xl border-solid bg-surface-elevated"
-          title={
-            campaigns.length === 0
-              ? "No brand campaigns available yet"
-              : "No open brand campaigns right now"
-          }
-          description={
-            campaigns.length === 0
-              ? "When brands publish sponsorship briefs, they will appear here ready for your pitch."
-              : "All current campaigns are closed for new pitches. Toggle off the Open only filter to view past campaigns."
-          }
-          action={
-            openOnly && campaigns.length > 0 ? (
-              <Button variant="secondary" size="sm" onClick={() => setOpenOnly(false)}>
-                Show all campaigns
-              </Button>
-            ) : undefined
-          }
-        />
+        <SurfaceCard>
+          <EmptyState
+            className="border-t-0 py-4"
+            title={
+              campaigns.length === 0
+                ? "No brand campaigns available yet"
+                : "No open brand campaigns right now"
+            }
+            description={
+              campaigns.length === 0
+                ? "When brands publish sponsorship briefs, they will appear here ready for your pitch."
+                : "All current campaigns are closed for new pitches. Toggle off the Open only filter to view past campaigns."
+            }
+            action={
+              openOnly && campaigns.length > 0 ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setOpenOnly(false)}
+                >
+                  Show all campaigns
+                </Button>
+              ) : undefined
+            }
+          />
+        </SurfaceCard>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {visibleCampaigns.map((cmp) => {

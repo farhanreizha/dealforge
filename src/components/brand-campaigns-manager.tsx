@@ -11,6 +11,7 @@ import {
   FormField,
   Input,
   ModalDialog,
+  ProgressBar,
   SectionHeader,
   Textarea,
 } from "@/components/ui";
@@ -182,7 +183,6 @@ export function BrandCampaignsManager({
             const budget = budgetById.get(cmp.id);
             const utilizationPct = budget?.utilizationPct ?? 0;
             const overrunAmount = budget?.overrunAmount ?? 0;
-            const barWidth = Math.min(100, utilizationPct);
             const isOpen = cmp.status === "open";
             const isArchived = cmp.status === "archived";
             const isOwner = !currentUserId || cmp.brandAdminId === currentUserId;
@@ -210,7 +210,7 @@ export function BrandCampaignsManager({
                     {cmp.brief}
                   </p>
 
-                  <div className="mt-4">
+                  <div className="mt-4 space-y-1.5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-ink-secondary">
                       <span>
                         Budget Utilized (
@@ -229,14 +229,11 @@ export function BrandCampaignsManager({
                         {formatIDR(cmp.totalBudget)}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-subtle">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          overrunAmount > 0 ? "bg-warning" : "bg-accent"
-                        }`}
-                        style={{ width: `${barWidth}%` }}
-                      />
-                    </div>
+                    <ProgressBar
+                      value={cmp.spentBudget}
+                      max={cmp.totalBudget}
+                      tone={overrunAmount > 0 ? "warning" : "accent"}
+                    />
                   </div>
                 </div>
 

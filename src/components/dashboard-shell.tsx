@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import { Button } from "@/components/ui";
+import { BrandMark, Button } from "@/components/ui";
 import { useLogoutMutation } from "@/hooks/use-auth-mutations";
 import { extractErrorMessage } from "@/lib/client-api";
 import { DEMO_VERIFY_PATH } from "@/lib/demo-constants";
@@ -131,15 +131,10 @@ export function DashboardShell({
       <header className="border-b border-border bg-surface-elevated/95 backdrop-blur sm:sticky sm:top-0 sm:z-20">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="flex min-h-11 items-center gap-2.5 font-display font-bold text-ink"
-            >
-              <span className="-ml-1.75 flex h-8 w-8 items-center justify-center rounded-lg bg-band-ink font-display text-sm font-bold text-band-ink-foreground">
-                DF
-              </span>
-              <span className="text-lg tracking-tight">DealForge</span>
-            </Link>
+            <BrandMark
+              monogramClassName="-ml-1.75"
+              wordmarkClassName="text-lg"
+            />
             <span className="hidden rounded-md border border-border bg-surface-subtle px-2.5 py-0.5 text-xs font-medium text-ink-secondary sm:inline">
               {user.organization}
             </span>

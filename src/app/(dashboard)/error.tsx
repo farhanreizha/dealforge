@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button, buttonVariants } from "@/components/ui";
 
 export default function DashboardErrorBoundary({
   error,
@@ -53,7 +53,7 @@ export default function DashboardErrorBoundary({
             </Button>
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface-elevated px-4 py-2 text-sm font-semibold text-ink transition hover:border-border-strong hover:bg-surface-subtle"
+              className={buttonVariants({ variant: "secondary", size: "md" })}
             >
               Return Home
             </Link>

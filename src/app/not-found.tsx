@@ -1,23 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft, Compass } from "lucide-react";
+import { BrandMark, buttonVariants } from "@/components/ui";
 
 export default function GlobalNotFound() {
   return (
     <div className="flex min-h-screen flex-col bg-surface text-ink">
       <header className="border-b border-border bg-surface-elevated/95">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2.5 font-display font-bold text-ink"
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-band-ink font-display text-xs font-bold text-band-ink-foreground"
-            >
-              DF
-            </span>
-            <span className="text-base tracking-tight">DealForge</span>
-          </Link>
+          <BrandMark />
         </div>
       </header>
 
@@ -44,14 +34,14 @@ export default function GlobalNotFound() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition hover:bg-accent-hover"
+              className={buttonVariants({ variant: "primary", size: "md" })}
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               Return to DealForge
             </Link>
             <Link
               href="/login"
-              className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-border-strong hover:bg-surface-subtle"
+              className={buttonVariants({ variant: "secondary", size: "md" })}
             >
               Sign In
             </Link>

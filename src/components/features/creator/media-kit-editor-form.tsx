@@ -327,20 +327,18 @@ export function MediaKitEditorForm({
             const inputId = `mk-rate-${key}`;
             const numericPreview = Number(value);
             return (
-              <div key={key} className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor={inputId}
-                    className="block text-xs font-semibold text-ink-secondary"
-                  >
-                    {formatRateCardLabel(key)} (IDR)
-                  </label>
-                  {Number.isFinite(numericPreview) && numericPreview > 0 && (
+              <FormField
+                key={key}
+                id={inputId}
+                label={`${formatRateCardLabel(key)} (IDR)`}
+                labelRight={
+                  Number.isFinite(numericPreview) && numericPreview > 0 ? (
                     <span className="font-mono text-xs tabular-nums text-ink-muted">
                       {formatIDR(numericPreview)}
                     </span>
-                  )}
-                </div>
+                  ) : undefined
+                }
+              >
                 <Input
                   id={inputId}
                   type="number"
@@ -355,7 +353,7 @@ export function MediaKitEditorForm({
                   }
                   className="font-mono tabular-nums"
                 />
-              </div>
+              </FormField>
             );
           })}
         </div>

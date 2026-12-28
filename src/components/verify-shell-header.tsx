@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { BrandMark } from "@/components/ui";
 
 export function VerifyShellHeader() {
   return (
@@ -13,20 +14,7 @@ export function VerifyShellHeader() {
 
       <header className="border-b border-border bg-surface/95 print:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link
-            href="/"
-            className="ml-4.75 inline-flex min-h-11 items-center gap-2.5 rounded-lg font-bold text-ink"
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-band-ink font-display text-xs font-bold text-band-ink-foreground"
-            >
-              DF
-            </span>
-            <span className="font-display text-base tracking-tight">
-              DealForge
-            </span>
-          </Link>
+          <BrandMark className="ml-4.75" />
 
           <nav aria-label="Verification navigation">
             <Link

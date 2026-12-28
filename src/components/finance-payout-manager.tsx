@@ -15,6 +15,7 @@ import {
 import {
   AlertBanner,
   Button,
+  buttonVariants,
   DealStatusBadge,
   EmptyState,
   ExternalLink,
@@ -111,7 +112,7 @@ export function FinancePayoutManager({ deals }: Props) {
         action={
           <a
             href="/api/finance/export"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-verified px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-90"
+            className={buttonVariants({ variant: "verified", size: "md" })}
           >
             <FileSpreadsheet aria-hidden="true" className="h-4 w-4" />
             Export Excel Report (.xlsx)
@@ -171,7 +172,10 @@ export function FinancePayoutManager({ deals }: Props) {
                   {mou && (
                     <a
                       href={`/api/documents/${mou.id}/pdf`}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-ink-secondary transition hover:border-border-strong hover:text-ink"
+                      className={buttonVariants({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
                     >
                       <Download
                         aria-hidden="true"
@@ -185,14 +189,24 @@ export function FinancePayoutManager({ deals }: Props) {
                     <>
                       <a
                         href={`/api/documents/${invoice.id}/pdf`}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent/25 bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent transition hover:opacity-90"
+                        className={buttonVariants({
+                          variant: "secondary",
+                          size: "sm",
+                          className:
+                            "border-accent/25 bg-accent-soft text-accent hover:opacity-90",
+                        })}
                       >
                         <FileText aria-hidden="true" className="h-3.5 w-3.5" />
                         Invoice PDF
                       </a>
                       <Link
                         href={`/verify/${invoice.verifyHash}`}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-verified-border bg-verified-soft px-3 py-1.5 text-xs font-semibold text-verified transition hover:opacity-90"
+                        className={buttonVariants({
+                          variant: "secondary",
+                          size: "sm",
+                          className:
+                            "border-verified-border bg-verified-soft text-verified hover:opacity-90",
+                        })}
                       >
                         <ShieldCheck
                           aria-hidden="true"
@@ -229,7 +243,7 @@ export function FinancePayoutManager({ deals }: Props) {
 
                   <Link
                     href={`/deals/${deal.id}`}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-band-ink px-3 py-1.5 text-xs font-semibold text-band-ink-foreground transition hover:opacity-90"
+                    className={buttonVariants({ variant: "ink", size: "sm" })}
                   >
                     Deal Room
                     <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />

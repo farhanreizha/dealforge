@@ -10,7 +10,17 @@ import {
   FileCheck2,
   Wallet,
 } from "lucide-react";
-import { DealStatusBadge } from "@/components/status-badge";
+import {
+  Badge,
+  Button,
+  buttonVariants,
+  DealStatusBadge,
+  EmptyState,
+  FilterPill,
+  SectionHeader,
+  SurfaceCard,
+  type BadgeTone,
+} from "@/components/ui";
 import { formatIDR } from "@/lib/format";
 import { getDealAttentionMeta } from "@/modules/creator/workspace";
 import type { CreatorDealCardItem } from "@/modules/workspace/view-models";
@@ -77,98 +87,83 @@ export function CreatorDealsList({ deals }: Props) {
   ];
 
   return (
-    <section id="deals" aria-labelledby="deals-heading" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2
-            id="deals-heading"
-            className="font-display text-lg font-bold tracking-tight text-ink"
-          >
+    <section id="deals" aria-label="My Sponsorship Deals" className="space-y-4">
+      <SectionHeader
+        title={
+          <>
             My Sponsorship Deals{" "}
             <span className="font-mono text-sm font-medium tabular-nums text-ink-muted">
               ({deals.length})
             </span>
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Prioritized by unresolved revisions, returned pitches, and active deliverables.
-          </p>
-        </div>
-
-        {deals.length > 0 && (
-          <div
-            role="group"
-            aria-label="Filter sponsorship deals"
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {filterTabs.map((tab) => {
-              const active = filter === tab.id;
-              return (
-                <button
+          </>
+        }
+        subtitle="Prioritized by unresolved revisions, returned pitches, and active deliverables."
+        action={
+          deals.length > 0 ? (
+            <div
+              role="group"
+              aria-label="Filter sponsorship deals"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {filterTabs.map((tab) => (
+                <FilterPill
                   key={tab.id}
-                  type="button"
-                  aria-pressed={active}
+                  active={filter === tab.id}
+                  count={tab.count}
                   onClick={() => setFilter(tab.id)}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition sm:min-h-9 ${
-                    active
-                      ? "border-accent bg-accent text-accent-foreground"
-                      : "border-border bg-surface-elevated text-ink-secondary hover:border-border-strong hover:text-ink"
-                  }`}
                 >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`font-mono text-xs tabular-nums ${
-                      active ? "text-accent-foreground/85" : "text-ink-muted"
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                  {tab.label}
+                </FilterPill>
+              ))}
+            </div>
+          ) : undefined
+        }
+      />
 
       {deals.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-6 text-center sm:p-8">
-          <h3 className="font-display text-base font-bold text-ink">
-            No sponsorship deals yet
-          </h3>
-          <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-secondary">
-            Browse open brand campaigns below to save a private draft pitch or submit a proposal with your frozen Media Kit snapshot.
-          </p>
-          <a
-            href="#explore-campaigns"
-            className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition hover:bg-accent-hover"
-          >
-            Browse Open Campaigns
-            <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
-          </a>
-        </div>
+        <SurfaceCard>
+          <EmptyState
+            className="border-t-0 py-4"
+            title="No sponsorship deals yet"
+            description="Browse open brand campaigns below to save a private draft pitch or submit a proposal with your frozen Media Kit snapshot."
+            action={
+              <a
+                href="#explore-campaigns"
+                className={buttonVariants({ variant: "primary", size: "md" })}
+              >
+                Browse Open Campaigns
+                <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
+              </a>
+            }
+          />
+        </SurfaceCard>
       ) : filteredDeals.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-surface-elevated p-6 text-center">
-          <p className="text-sm font-medium text-ink">
-            No deals match this filter.
-          </p>
-          <button
-            type="button"
-            onClick={() => setFilter("all")}
-            className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink-secondary transition hover:border-border-strong hover:text-ink sm:min-h-9"
-          >
-            Show all deals
-          </button>
-        </div>
+        <SurfaceCard>
+          <EmptyState
+            className="border-t-0 py-4"
+            title="No deals match this filter."
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setFilter("all")}
+              >
+                Show all deals
+              </Button>
+            }
+          />
+        </SurfaceCard>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {filteredDeals.map(({ deal, meta }) => {
-            const attentionClasses =
+            const attentionTone: BadgeTone =
               meta.attentionTone === "warning"
-                ? "border-warning-border bg-warning-soft text-warning"
+                ? "warning"
                 : meta.attentionTone === "verified"
-                  ? "border-verified-border bg-verified-soft text-verified"
+                  ? "verified"
                   : meta.attentionTone === "accent"
-                    ? "border-accent/25 bg-accent-soft text-accent"
-                    : "border-border bg-surface-subtle text-ink-secondary";
+                    ? "accent"
+                    : "neutral";
 
             return (
               <Link
@@ -194,26 +189,30 @@ export function CreatorDealsList({ deals }: Props) {
                   </div>
 
                   {meta.attentionLabel && (
-                    <div
-                      className={`mt-3 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${attentionClasses}`}
-                    >
-                      {meta.attentionTone === "warning" ? (
-                        <AlertCircle
-                          aria-hidden="true"
-                          className="h-3.5 w-3.5 shrink-0"
-                        />
-                      ) : (
-                        <CheckCircle2
-                          aria-hidden="true"
-                          className="h-3.5 w-3.5 shrink-0"
-                        />
-                      )}
-                      <span>{meta.attentionLabel}</span>
+                    <div className="mt-3">
+                      <Badge
+                        tone={attentionTone}
+                        size="sm"
+                        className="rounded-lg px-2.5 py-1 text-xs font-medium"
+                      >
+                        {meta.attentionTone === "warning" ? (
+                          <AlertCircle
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 shrink-0"
+                          />
+                        ) : (
+                          <CheckCircle2
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 shrink-0"
+                          />
+                        )}
+                        <span>{meta.attentionLabel}</span>
+                      </Badge>
                     </div>
                   )}
 
                   {deal.status === "returned" && deal.returnReason && (
-                    <p className="mt-2.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs text-ink-secondary">
+                    <p className="mt-2.5 rounded-lg bg-warning-soft/75 px-3 py-2 text-xs text-ink-secondary">
                       <span className="font-semibold text-warning">
                         Reviewer note:
                       </span>{" "}
@@ -227,23 +226,24 @@ export function CreatorDealsList({ deals }: Props) {
                   </p>
 
                   {(meta.totalDeliverables > 0 || deal.hasMoU || deal.payout) && (
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
                       {meta.totalDeliverables > 0 && (
-                        <span className="rounded-md border border-border bg-surface px-2 py-0.5 font-mono tabular-nums">
-                          {meta.verifiedCount}/{meta.totalDeliverables} live verified
-                        </span>
+                        <Badge tone="neutral" size="sm" mono>
+                          {meta.verifiedCount}/{meta.totalDeliverables} live
+                          verified
+                        </Badge>
                       )}
                       {deal.hasMoU && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-border bg-surface px-2 py-0.5 text-ink-secondary">
+                        <Badge tone="neutral" size="sm">
                           <FileCheck2
                             aria-hidden="true"
                             className="h-3 w-3 text-verified"
                           />
                           MoU Issued
-                        </span>
+                        </Badge>
                       )}
                       {deal.payout && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-verified-border bg-verified-soft px-2 py-0.5 font-mono tabular-nums text-verified">
+                        <Badge tone="verified" size="sm" mono>
                           <Wallet aria-hidden="true" className="h-3 w-3" />
                           {deal.payout.status === "paid"
                             ? "Paid"
@@ -251,7 +251,7 @@ export function CreatorDealsList({ deals }: Props) {
                               ? "Invoiced"
                               : "Payout"}{" "}
                           · {formatIDR(deal.payout.netAmount)}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   )}
