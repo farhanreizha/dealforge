@@ -1,7 +1,6 @@
 import { z } from "zod";
+import { isoDateSchema } from "@/modules/shared/schemas";
 import { CAMPAIGN_STATUSES } from "@/server/db/schema";
-
-const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
 const baseCampaignFields = {
   brandName: z.string().trim().min(2, "Brand name must be at least 2 characters").max(120),
@@ -12,8 +11,8 @@ const baseCampaignFields = {
     .number()
     .int("Budget must be a whole number")
     .min(1_000_000, "Minimum campaign budget is Rp1,000,000"),
-  startDate: z.string().regex(isoDateRegex, "Start date must use YYYY-MM-DD format"),
-  endDate: z.string().regex(isoDateRegex, "End date must use YYYY-MM-DD format"),
+  startDate: isoDateSchema("Start date must use YYYY-MM-DD format"),
+  endDate: isoDateSchema("End date must use YYYY-MM-DD format"),
 };
 
 export const createCampaignSchema = z
@@ -34,6 +33,18 @@ export const updateCampaignSchema = z
     endDate: baseCampaignFields.endDate.optional(),
     status: z.enum(CAMPAIGN_STATUSES).optional(),
   })
+  .refine(
+    (data) =>
+      data.brandName !== undefined ||
+      data.title !== undefined ||
+      data.category !== undefined ||
+      data.brief !== undefined ||
+      data.totalBudget !== undefined ||
+      data.startDate !== undefined ||
+      data.endDate !== undefined ||
+      data.status !== undefined,
+    { message: "At least one field must be provided to update a campaign" }
+  )
   .refine(
     (data) => {
       if (data.startDate && data.endDate) {

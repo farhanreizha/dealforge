@@ -144,6 +144,10 @@ File ini dirancang agar developer maupun AI agent pada sesi/percakapan lain dapa
    - Moved `calculatePayout` to [src/modules/finance/payout.ts](../src/modules/finance/payout.ts) (re-exported by `deals/state-machine.ts` for compatibility), derived `updatePitchSchema` via `.omit({ campaignId: true })`, and deduplicated all five write modules (`deals`, `deliverables`, `finance`, `documents`, `media-kit`).
    - Deleted pass-through `src/app/api/deals/_http.ts`, unified binary download headers (`X-Content-Type-Options: nosniff`, sanitized `Content-Disposition`) via `binaryResultToResponse` + `resolvePublicAppBaseUrl` + `parseOptionalJsonBody` in [module-result.ts](../src/server/http/module-result.ts), and updated PDF, Excel export, and YouTube sync route adapters.
    - Added [tests/unit/module-result.test.ts](../tests/unit/module-result.test.ts) (108/108 unit tests & `next build` passing).
+22. **Deep Campaign Module & Ownership/Overrun Invariants (2026-12-28)**:
+   - Updated [GLOSSARY.md](../GLOSSARY.md) with `Campaign Ownership` and `Archived Campaign Lock` invariants.
+   - Implemented [src/modules/campaigns/campaign-module.ts](../src/modules/campaigns/campaign-module.ts) and [index.ts](../src/modules/campaigns/index.ts) (`createCampaignModule({ db, now? })` + default `campaignModule`) with 3 entry points (`listCampaigns`, `createCampaign`, `updateCampaign`) enforcing strict `existing.brandAdminId === actor.id` ownership, `canTransitionCampaign` (making `archived` read-only), Soft Budget Overrun-compatible budget floors, real calendar dates (`isoDateSchema`), and non-empty `PATCH` validation ([campaigns/schemas.ts](../src/modules/campaigns/schemas.ts)).
+   - Reduced [api/campaigns/route.ts](../src/app/api/campaigns/route.ts) and [api/campaigns/[id]/route.ts](../src/app/api/campaigns/%5Bid%5D/route.ts) to thin HTTP adapters and added `:memory:` SQLite tests ([tests/unit/campaign-module.test.ts](../tests/unit/campaign-module.test.ts), 112/112 unit tests & `next build` passing).
 
 ---
 
