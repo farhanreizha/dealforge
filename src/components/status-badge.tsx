@@ -1,8 +1,10 @@
+import { PAYOUT_STATUS_LABELS } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type {
   CampaignStatus,
   DealStatus,
   DeliverableStatus,
+  PayoutStatus,
 } from "@/server/db/schema";
 
 const DEAL_STATUS_META: Record<
@@ -115,8 +117,40 @@ export function DeliverableStatusBadge({
   );
 }
 
+const PAYOUT_STATUS_META: Record<
+  PayoutStatus,
+  { label: string; className: string }
+> = {
+  pending: {
+    label: PAYOUT_STATUS_LABELS.pending,
+    className: "bg-warning-soft text-warning border-warning-border",
+  },
+  invoiced: {
+    label: PAYOUT_STATUS_LABELS.invoiced,
+    className: "bg-accent-soft text-accent border-accent/25",
+  },
+  paid: {
+    label: PAYOUT_STATUS_LABELS.paid,
+    className: "bg-verified-soft text-verified border-verified-border",
+  },
+};
+
 export function CampaignStatusBadge({ status }: { status: CampaignStatus }) {
   const meta = CAMPAIGN_STATUS_META[status];
+  return (
+    <span
+      className={cn(
+        "inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
+        meta.className
+      )}
+    >
+      {meta.label}
+    </span>
+  );
+}
+
+export function PayoutStatusBadge({ status }: { status: PayoutStatus }) {
+  const meta = PAYOUT_STATUS_META[status];
   return (
     <span
       className={cn(

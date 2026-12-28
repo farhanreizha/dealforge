@@ -1,9 +1,12 @@
+import { formatDateTime, formatShortDate } from "@/lib/format";
 import type {
   CampaignStatus,
   DealStatus,
   DeliverableStatus,
   PayoutStatus,
 } from "@/server/db/schema";
+
+export { formatDateTime, formatShortDate };
 
 const KNOWN_RATE_LABELS: Record<string, string> = {
   youtube_video: "YouTube Video",
@@ -258,29 +261,4 @@ export function formatCampaignStatusLabel(status: CampaignStatus): string {
   if (status === "open") return "Open for Pitches";
   if (status === "archived") return "Archived";
   return "Closed";
-}
-
-export function formatShortDate(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(parsed);
-}
-
-export function formatDateTime(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-    timeZoneName: "short",
-  }).format(parsed);
 }
