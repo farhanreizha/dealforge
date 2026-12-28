@@ -1,79 +1,23 @@
-import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ROLE_HOME_PATH, ROLE_LABELS } from "@/modules/auth/redirect";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_MAX_AGE_SECONDS,
+  signSessionToken,
+  verifySessionToken,
+  type SessionUser,
+} from "@/server/auth/token";
 import type { UserRole } from "@/server/db/schema";
 
-export const SESSION_COOKIE_NAME = "dealforge_session";
-
-export interface SessionUser {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  organization: string;
-}
-
-export const ROLE_HOME_PATH: Record<UserRole, string> = {
-  creator: "/creator",
-  campaign_manager: "/manager",
-  brand_admin: "/brand",
-  finance: "/finance",
+export {
+  ROLE_HOME_PATH,
+  ROLE_LABELS,
+  SESSION_COOKIE_NAME,
+  signSessionToken,
+  verifySessionToken,
 };
-
-export const ROLE_LABELS: Record<UserRole, string> = {
-  creator: "Creator",
-  campaign_manager: "Campaign Manager",
-  brand_admin: "Brand Admin",
-  finance: "Finance",
-};
-
-function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.AUTH_SECRET ?? "dealforge-local-dev-secret-change-in-production-2026";
-  return new TextEncoder().encode(secret);
-}
-
-export async function signSessionToken(user: SessionUser): Promise<string> {
-  return new SignJWT({
-    sub: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    organization: user.organization,
-  })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(getJwtSecret());
-}
-
-export async function verifySessionToken(
-  token: string
-): Promise<SessionUser | null> {
-  try {
-    const { payload } = await jwtVerify(token, getJwtSecret());
-    if (
-      typeof payload.sub !== "string" ||
-      typeof payload.name !== "string" ||
-      typeof payload.email !== "string" ||
-      typeof payload.role !== "string"
-    ) {
-      return null;
-    }
-    return {
-      id: payload.sub,
-      name: payload.name,
-      email: payload.email,
-      role: payload.role as UserRole,
-      organization:
-        typeof payload.organization === "string"
-          ? payload.organization
-          : "DealForge",
-    };
-  } catch {
-    return null;
-  }
-}
+export type { SessionUser };
 
 export async function setSessionCookie(user: SessionUser): Promise<void> {
   const token = await signSessionToken(user);
@@ -83,7 +27,7 @@ export async function setSessionCookie(user: SessionUser): Promise<void> {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
 }
 
@@ -92,6 +36,10 @@ export async function clearSessionCookie(): Promise<void> {
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
 
+/**
+ * Reads and verifies the current stateless JWT session cookie.
+ * Note: verification is stateless (no DB round-trip per request).
+ */
 export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;

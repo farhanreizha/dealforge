@@ -1,6 +1,20 @@
 import type { UserRole } from "@/server/db/schema";
 
-export const ROLE_ROUTE_MAP: Record<string, UserRole[]> = {
+export const ROLE_HOME_PATH: Record<UserRole, string> = {
+  creator: "/creator",
+  campaign_manager: "/manager",
+  brand_admin: "/brand",
+  finance: "/finance",
+};
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  creator: "Creator",
+  campaign_manager: "Campaign Manager",
+  brand_admin: "Brand Admin",
+  finance: "Finance",
+};
+
+export const ROLE_ROUTE_MAP: Record<string, readonly UserRole[]> = {
   "/creator": ["creator"],
   "/manager": ["campaign_manager"],
   "/brand": ["brand_admin"],
@@ -8,12 +22,23 @@ export const ROLE_ROUTE_MAP: Record<string, UserRole[]> = {
   "/deals": ["creator", "campaign_manager", "brand_admin", "finance"],
 };
 
-const ROLE_HOME_PATHS: Record<UserRole, string> = {
-  creator: "/creator",
-  campaign_manager: "/manager",
-  brand_admin: "/brand",
-  finance: "/finance",
-};
+/** Runtime type guard for `UserRole` that stays client-safe (no Drizzle import). */
+export function isValidUserRole(value: unknown): value is UserRole {
+  return typeof value === "string" && Object.hasOwn(ROLE_HOME_PATH, value);
+}
+
+/**
+ * Returns the roles permitted to access `pathname`, or `null` if the path
+ * is not governed by role-based route protection.
+ */
+export function getAllowedRolesForPath(
+  pathname: string
+): readonly UserRole[] | null {
+  const matchedPrefix = Object.keys(ROLE_ROUTE_MAP).find(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+  return matchedPrefix ? ROLE_ROUTE_MAP[matchedPrefix] : null;
+}
 
 /**
  * Validates a user-supplied post-login redirect target so only safe,
@@ -49,17 +74,14 @@ export function resolvePostAuthRedirect(
 ): string {
   const safeNext = sanitizeNextPath(rawNext);
   if (!safeNext) {
-    return ROLE_HOME_PATHS[role];
+    return ROLE_HOME_PATH[role];
   }
 
   const pathname = safeNext.split("?")[0].split("#")[0];
-  const matchedPrefix = Object.keys(ROLE_ROUTE_MAP).find(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
+  const allowedRoles = getAllowedRolesForPath(pathname);
 
-  if (matchedPrefix) {
-    const allowedRoles = ROLE_ROUTE_MAP[matchedPrefix];
-    return allowedRoles.includes(role) ? safeNext : ROLE_HOME_PATHS[role];
+  if (allowedRoles) {
+    return allowedRoles.includes(role) ? safeNext : ROLE_HOME_PATH[role];
   }
 
   return safeNext;
