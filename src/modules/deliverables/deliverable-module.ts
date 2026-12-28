@@ -8,7 +8,6 @@ import {
   createDeliverableSchema,
   createRevisionNoteSchema,
   reviewDeliverableSchema,
-  shouldAdvanceDealToFinance,
   submitDeliverableUrlSchema,
   toggleRevisionNoteSchema,
   updateDeliverableSchema,
@@ -593,8 +592,12 @@ export function createDeliverableModule(
         let dealAdvancedToFinance = false;
         let queuedPayout: PayoutRecord | null = null;
 
+        const allLiveVerified =
+          allDeliverables.length > 0 &&
+          allDeliverables.every((d) => d.status === "live_verified");
+
         if (
-          shouldAdvanceDealToFinance(allDeliverables.map((d) => d.status)) &&
+          allLiveVerified &&
           canTransitionDeal(deal.status, "ready_for_finance", actor.role)
         ) {
           await tx

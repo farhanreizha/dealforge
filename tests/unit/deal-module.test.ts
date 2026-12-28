@@ -477,4 +477,57 @@ describe("Deal module (in-memory SQLite)", () => {
     if (!third.ok) return;
     expect(third.data.deal.code).toBe("DF-2026-003");
   });
+
+  it("handles missing campaigns, creators without Media Kits, short return reasons, and rejecting submitted pitches", async () => {
+    const dealModule = createDealModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    expect(
+      await dealModule.createPitch(CREATOR, {
+        mode: "draft",
+        campaignId: "cmp_missing",
+        title: "Unknown Campaign",
+      })
+    ).toMatchObject({ ok: false, code: "NOT_FOUND" });
+
+    // OTHER_CREATOR has no creator_profiles row -> submits with empty snapshot "{}"
+    const submitted = await dealModule.createPitch(OTHER_CREATOR, {
+      mode: "submitted",
+      campaignId: "cmp_open",
+      title: "Profileless Creator Pitch",
+      pitchSummary:
+        "Full hands-on review featuring ergonomic tests, B-roll montage, and pinned affiliate link.",
+      agreedAmount: 2_000_000,
+    });
+    expect(submitted.ok).toBe(true);
+    if (!submitted.ok) return;
+    expect(submitted.data.deal.mediaKitSnapshotJson).toBe("{}");
+
+    // Returning a pitch requires a meaningful returnReason (>= 10 chars)
+    const shortReturn = await dealModule.reviewDeal(
+      MANAGER,
+      submitted.data.deal.id,
+      { decision: "returned", returnReason: "Too high" }
+    );
+    expect(shortReturn).toMatchObject({ ok: false, code: "VALIDATION_ERROR" });
+
+    // Rejecting a submitted pitch logs PITCH_REJECTED without altering spentBudget
+    const rejected = await dealModule.reviewDeal(
+      MANAGER,
+      submitted.data.deal.id,
+      { decision: "rejected", returnReason: "Audience mismatch for Q2." }
+    );
+    expect(rejected.ok && rejected.data.deal.status).toBe("rejected");
+
+    const [cmp] = await ctx.db
+      .select()
+      .from(campaigns)
+      .where(eq(campaigns.id, "cmp_open"));
+    expect(cmp.spentBudget).toBe(8_000_000);
+
+    const logs = await ctx.db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.dealId, submitted.data.deal.id));
+    expect(logs.at(-1)?.action).toBe("PITCH_REJECTED");
+  });
 });

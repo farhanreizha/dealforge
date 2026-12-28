@@ -2,7 +2,7 @@ import { createClient } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDocumentModule } from "@/modules/documents";
-import { deals, documents } from "@/server/db/schema";
+import { campaigns, deals, documents, users } from "@/server/db/schema";
 import {
   seedCampaign,
   seedDeal,
@@ -308,5 +308,61 @@ describe("Document module (in-memory SQLite + PDF/QR)", () => {
       .from(documents)
       .where(eq(documents.dealId, "deal_rejected"));
     expect(remainingRejectedDocs).toHaveLength(0);
+  });
+
+  it("renders verifiable Invoice PDFs for Finance and falls back to calculated 2.5% PPh with clean display formatting when payout/org/title are blank", async () => {
+    const docMod = createDocumentModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Issue an Invoice on deal_paid (has paid payout) and verify Finance PDF rendering
+    const { document: paidInv } = await ctx.db.transaction((tx) =>
+      docMod.issueInTx(tx, {
+        dealId: "deal_paid",
+        docType: "invoice",
+        metadata: {},
+      })
+    );
+    const renderedInv = await docMod.renderPdf(FINANCE, paidInv.id, {
+      baseUrl: "http://localhost:3000",
+    });
+    expect(renderedInv.ok).toBe(true);
+    if (!renderedInv.ok) return;
+    expect(renderedInv.data.filename).toBe("DealForge-INVOICE-DF-2026-001.pdf");
+    expect(
+      Buffer.from(renderedInv.data.buffer.subarray(0, 5)).toString("utf8")
+    ).toBe("%PDF-");
+
+    // Blank campaign title & blank creator organization must not emit dangling separators or empty parens
+    await ctx.db
+      .update(campaigns)
+      .set({ title: "   " })
+      .where(eq(campaigns.id, "cmp_1"));
+    await ctx.db
+      .update(users)
+      .set({ organization: "   " })
+      .where(eq(users.id, CREATOR.id));
+
+    // Issue an Invoice on deal_rejected (no payouts row) -> falls back to calculated 2.5% PPh & "Invoiced"
+    const { document: unpaidInv } = await ctx.db.transaction((tx) =>
+      docMod.issueInTx(tx, {
+        dealId: "deal_rejected",
+        docType: "invoice",
+        metadata: {},
+      })
+    );
+    const verified = await docMod.verifyByHash(unpaidInv.verifyHash);
+    expect(verified).not.toBeNull();
+    if (!verified) return;
+
+    expect(verified.campaignDisplay).toBe("Kinetix");
+    expect(verified.creatorDisplay).toBe("Raka Tech");
+    expect(verified.financials).toMatchObject({
+      isInvoice: true,
+      grossAmount: 5_000_000,
+      taxAmount: 125_000,
+      netAmount: 4_875_000,
+      payoutStatusLabel: "Invoiced",
+      paidAtFormatted: null,
+      terbilang: "Empat juta delapan ratus tujuh puluh lima ribu Rupiah",
+    });
   });
 });

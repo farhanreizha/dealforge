@@ -1,16 +1,22 @@
+const IDR_FORMATTER = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0,
+});
+
+const COMPACT_FORMATTER = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
 export function formatIDR(amount: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(amount);
+  const safe = Number.isFinite(amount) ? amount : 0;
+  return IDR_FORMATTER.format(safe);
 }
 
 export function formatCompactNumber(num: number): string {
-  return new Intl.NumberFormat("en-US", {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(num);
+  const safe = Number.isFinite(num) ? num : 0;
+  return COMPACT_FORMATTER.format(safe);
 }
 
 const SATUAN = [
@@ -59,10 +65,15 @@ function terbilangRec(n: number): string {
     const rest = n % 1_000_000_000;
     return `${terbilangRec(Math.floor(n / 1_000_000_000))} miliar${rest ? ` ${terbilangRec(rest)}` : ""}`;
   }
+  if (n < 1_000_000_000_000_000) {
+    const rest = n % 1_000_000_000_000;
+    return `${terbilangRec(Math.floor(n / 1_000_000_000_000))} triliun${rest ? ` ${terbilangRec(rest)}` : ""}`;
+  }
   return String(n);
 }
 
 export function terbilangIDR(amount: number): string {
+  if (!Number.isFinite(amount)) return "Nol Rupiah";
   const safe = Math.max(0, Math.floor(amount));
   if (safe === 0) return "Nol Rupiah";
   const words = terbilangRec(safe).replace(/\s+/g, " ").trim();

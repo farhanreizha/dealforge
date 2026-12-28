@@ -1,9 +1,6 @@
 import { z } from "zod";
 import { httpUrlSchema, isoDateSchema } from "@/modules/shared/schemas";
-import {
-  DELIVERABLE_TYPES,
-  type DeliverableStatus,
-} from "@/server/db/schema";
+import { DELIVERABLE_TYPES } from "@/server/db/schema";
 
 export { httpUrlSchema };
 
@@ -87,13 +84,6 @@ export const createRevisionNoteSchema = z.object({
 export const toggleRevisionNoteSchema = z.object({
   isResolved: z.boolean(),
 });
-
-export function shouldAdvanceDealToFinance(
-  deliverableStatuses: DeliverableStatus[]
-): boolean {
-  if (deliverableStatuses.length === 0) return false;
-  return deliverableStatuses.every((status) => status === "live_verified");
-}
 
 export type CreateDeliverableInput = z.infer<typeof createDeliverableSchema>;
 export type UpdateDeliverableInput = z.infer<typeof updateDeliverableSchema>;
