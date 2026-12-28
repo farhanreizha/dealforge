@@ -41,7 +41,7 @@ export function Timeline({ items, className }: TimelineProps) {
           <span
             aria-hidden="true"
             className={cn(
-              "absolute -left-[25px] top-1 h-2.5 w-2.5 rounded-full ring-4 ring-surface-elevated",
+              "absolute -left-6.25 top-[2.5px] h-2.5 w-2.5 rounded-full ring-4 ring-surface-elevated",
               DOT_TONE_CLASSES[item.tone ?? "accent"]
             )}
           />
