@@ -135,7 +135,7 @@ export function DashboardShell({
               href="/"
               className="flex min-h-11 items-center gap-2.5 font-display font-bold text-ink"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-band-ink font-display text-sm font-bold text-band-ink-foreground">
+              <span className="-ml-1.75 flex h-8 w-8 items-center justify-center rounded-lg bg-band-ink font-display text-sm font-bold text-band-ink-foreground">
                 DF
               </span>
               <span className="text-lg tracking-tight">DealForge</span>
