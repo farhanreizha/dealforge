@@ -18,6 +18,7 @@ Shared domain terms used across code, tests, and architecture reviews. When nami
 - **Invoice**: A verifiable financial settlement document (`docType: "invoice"`) issued by **Finance** with a sequential `docNumber` (`INV/DF/YYYY/MM/NNNN`), public `verifyHash` (`df-inv-...`), and gross/PPh/net breakdown.
 - **Verifiable Document**: Either an **MoU** or an **Invoice** persisted in `documents` with a sequential `docNumber`, cryptographic `verifyHash`, QR-embedded PDF rendering, and live lookup in the **Public Verification Registry**.
 - **Public Verification Registry**: The unauthenticated `/verify/[hash]` lookup resolving a **Verifiable Document**'s parties, status, and financial summary without exposing private fields (`proofUrl`, user credentials, or internal notes).
+- **Workspace**: The role-scoped read model behind the dashboards and Deal Room. A **Workspace** read always takes a viewer, so **Draft Privacy** and **Creator** ownership are enforced where the data is read, never by the page.
 - **Payout Settlement**: The **Finance** action confirming transfer proof (`proofUrl`), ensuring an **Invoice** exists, marking the **Payout** and **Deal** as `paid`, and writing `PAYOUT_CONFIRMED`.
 - **Financial Ledger Export**: A two-sheet Excel (`.xlsx`) workbook generated for **Finance** or **Brand Admin** containing the Deals & Payouts Ledger (visible deals only) and Campaign Budget Utilization.
 

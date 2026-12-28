@@ -4,17 +4,14 @@ import { BrandCampaignsManager } from "@/components/brand-campaigns-manager";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { DealStatusBadge } from "@/components/status-badge";
 import { formatIDR } from "@/lib/format";
+import { workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
-import {
-  getAllCampaigns,
-  getAllDealsWithContext,
-} from "@/server/services/dashboard-data";
 
 export default async function BrandAdminDashboardPage() {
   const user = await requireSessionUser(["brand_admin"]);
   const [campaigns, deals] = await Promise.all([
-    getAllCampaigns(),
-    getAllDealsWithContext(user),
+    workspaceQueries.listCampaigns(),
+    workspaceQueries.listVisibleDeals(user),
   ]);
 
   return (

@@ -7,9 +7,8 @@ import { DealReviewPanel } from "@/components/deal-review-panel";
 import { DealStatusBadge } from "@/components/status-badge";
 import { formatCompactNumber, formatIDR, terbilangIDR } from "@/lib/format";
 import { calculatePayout, getAllowedDealNextStatuses } from "@/modules/deals/state-machine";
-import { canViewDeal } from "@/modules/deals/visibility";
+import { workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
-import { getDealRoomById } from "@/server/services/dashboard-data";
 
 export default async function DealRoomPage({
   params,
@@ -18,24 +17,13 @@ export default async function DealRoomPage({
 }) {
   const user = await requireSessionUser();
   const { id } = await params;
-  const deal = await getDealRoomById(id);
-
-  // Draft pitches are private to their owning creator; hide them from everyone else.
-  if (!deal || !canViewDeal(deal, user)) {
+  // Draft Privacy and ownership are enforced inside the workspace module.
+  const deal = await workspaceQueries.getDealRoom(user, id);
+  if (!deal) {
     notFound();
   }
 
-  let snapshot: {
-    youtubeHandle?: string;
-    subscriberCount?: number;
-    avgViews?: number;
-    engagementRate?: number;
-  } = {};
-  try {
-    snapshot = JSON.parse(deal.mediaKitSnapshotJson || "{}") as typeof snapshot;
-  } catch {
-    snapshot = {};
-  }
+  const snapshot = deal.mediaKitSnapshot;
   const payoutCalc = calculatePayout(deal.agreedAmount);
   const allowedActions = getAllowedDealNextStatuses(deal.status, user.role);
 
