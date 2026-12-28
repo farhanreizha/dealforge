@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { httpUrlSchema } from "@/modules/deliverables/schemas";
+import { httpUrlSchema } from "@/modules/shared/schemas";
 
 export const confirmPayoutSchema = z.object({
   proofUrl: httpUrlSchema,

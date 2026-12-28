@@ -10,7 +10,7 @@ import {
 } from "@react-pdf/renderer";
 import QRCode from "qrcode";
 import { formatIDR, terbilangIDR } from "@/lib/format";
-import { calculatePayout } from "@/modules/deals/state-machine";
+import { calculatePayout } from "@/modules/finance/payout";
 import type { DocumentType } from "@/server/db/schema";
 
 export interface PdfDocumentPayload {

@@ -88,9 +88,4 @@ export function getAllowedDealNextStatuses(
     .map(([status]) => status);
 }
 
-export function calculatePayout(grossAmount: number, taxRate = 0.025) {
-  const safeGross = Math.max(0, Math.round(grossAmount));
-  const taxAmount = Math.round(safeGross * taxRate);
-  const netAmount = safeGross - taxAmount;
-  return { grossAmount: safeGross, taxAmount, netAmount };
-}
+export { calculatePayout } from "@/modules/finance/payout";

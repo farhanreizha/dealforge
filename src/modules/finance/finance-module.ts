@@ -1,18 +1,25 @@
-import crypto from "crypto";
 import ExcelJS from "exceljs";
 import { desc, eq } from "drizzle-orm";
 import { buildCampaignBudgetData } from "@/modules/analytics/metrics";
-import {
-  calculatePayout,
-  canTransitionDeal,
-} from "@/modules/deals/state-machine";
+import { canTransitionDeal } from "@/modules/deals/state-machine";
 import { canViewDeal, filterVisibleDeals } from "@/modules/deals/visibility";
 import { issueDocumentInTx } from "@/modules/documents";
+import { calculatePayout } from "@/modules/finance/payout";
 import { confirmPayoutSchema } from "@/modules/finance/schemas";
-import type { SessionUser } from "@/server/auth/session";
+import {
+  fail,
+  generateEntityId,
+  ok,
+  recordActivityLog,
+  validationFail,
+  type ModuleActor,
+  type ModuleError,
+  type ModuleErrorCode,
+  type ModuleOk,
+  type ModuleResult,
+} from "@/modules/shared";
 import type { DealForgeDb } from "@/server/db";
 import {
-  activityLogs,
   campaigns,
   deals,
   documents,
@@ -24,32 +31,11 @@ export type DealRecord = typeof deals.$inferSelect;
 export type DocumentRecord = typeof documents.$inferSelect;
 export type PayoutRecord = typeof payouts.$inferSelect;
 
-/**
- * Minimal caller identity required by the Finance module.
- * SessionUser is structurally assignable without conversion.
- */
-export type FinanceActor = Pick<SessionUser, "id" | "name" | "role">;
-
-export type FinanceErrorCode =
-  | "UNAUTHORIZED"
-  | "VALIDATION_ERROR"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "CONFLICT";
-
-export interface FinanceError {
-  ok: false;
-  code: FinanceErrorCode;
-  message: string;
-  details?: Record<string, string[] | undefined>;
-}
-
-export interface FinanceOk<T> {
-  ok: true;
-  data: T;
-}
-
-export type FinanceResult<T> = FinanceOk<T> | FinanceError;
+export type FinanceActor = ModuleActor;
+export type FinanceErrorCode = ModuleErrorCode;
+export type FinanceError = ModuleError;
+export type FinanceOk<T> = ModuleOk<T>;
+export type FinanceResult<T> = ModuleResult<T>;
 
 export type IssueInvoiceResult = FinanceResult<{
   document: DocumentRecord;
@@ -103,14 +89,6 @@ export interface FinanceModule {
   exportFinancialReport(
     actor: FinanceActor | null
   ): Promise<ExportFinancialReportResult>;
-}
-
-function fail(
-  code: FinanceErrorCode,
-  message: string,
-  details?: Record<string, string[] | undefined>
-): FinanceError {
-  return details ? { ok: false, code, message, details } : { ok: false, code, message };
 }
 
 export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
@@ -174,7 +152,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
           const [createdPayout] = await tx
             .insert(payouts)
             .values({
-              id: `pay_${crypto.randomUUID().slice(0, 8)}`,
+              id: generateEntityId("pay"),
               dealId: deal.id,
               financeId: actor.id,
               grossAmount: calc.grossAmount,
@@ -204,22 +182,21 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
         }
 
         if (invoiceCreated || payoutChanged) {
-          await tx.insert(activityLogs).values({
-            id: `log_${crypto.randomUUID().slice(0, 8)}`,
+          await recordActivityLog(tx, {
             dealId: deal.id,
             actorId: actor.id,
             action: "INVOICE_ISSUED",
             summary: `Finance issued verifiable Invoice ${invoiceDoc.docNumber} (verify: ${invoiceDoc.verifyHash}).`,
-            payloadJson: JSON.stringify({
+            payload: {
               docNumber: invoiceDoc.docNumber,
               verifyHash: invoiceDoc.verifyHash,
               netAmount: calc.netAmount,
-            }),
+            },
             createdAt: nowIso,
           });
         }
 
-        return { ok: true, data: { document: invoiceDoc, payout: payoutRow } };
+        return ok({ document: invoiceDoc, payout: payoutRow });
       });
     },
 
@@ -253,11 +230,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
 
         const parsed = confirmPayoutSchema.safeParse(input);
         if (!parsed.success) {
-          return fail(
-            "VALIDATION_ERROR",
-            "Validation failed",
-            parsed.error.flatten().fieldErrors
-          );
+          return validationFail(parsed.error);
         }
 
         const calc = calculatePayout(deal.agreedAmount);
@@ -285,7 +258,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
           const [createdPayout] = await tx
             .insert(payouts)
             .values({
-              id: `pay_${crypto.randomUUID().slice(0, 8)}`,
+              id: generateEntityId("pay"),
               dealId: deal.id,
               financeId: actor.id,
               grossAmount: calc.grossAmount,
@@ -321,26 +294,26 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
           .where(eq(deals.id, deal.id))
           .returning();
 
-        await tx.insert(activityLogs).values({
-          id: `log_${crypto.randomUUID().slice(0, 8)}`,
+        await recordActivityLog(tx, {
           dealId: deal.id,
           actorId: actor.id,
           action: "PAYOUT_CONFIRMED",
           summary: parsed.data.notes
             ? `Finance confirmed payout transfer (${parsed.data.notes}). Deal marked Paid.`
             : "Finance confirmed payout transfer and attached proof receipt. Deal marked Paid.",
-          payloadJson: JSON.stringify({
+          payload: {
             netAmount: calc.netAmount,
             proofUrl: parsed.data.proofUrl,
             invoiceDocNumber: invoiceDoc.docNumber,
-          }),
+          },
           createdAt: nowIso,
         });
 
-        return {
-          ok: true,
-          data: { deal: updatedDeal, payout: payoutRow, document: invoiceDoc },
-        };
+        return ok({
+          deal: updatedDeal,
+          payout: payoutRow,
+          document: invoiceDoc,
+        });
       });
     },
 

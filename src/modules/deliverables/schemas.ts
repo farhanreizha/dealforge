@@ -1,27 +1,13 @@
 import { z } from "zod";
+import { httpUrlSchema, isoDateSchema } from "@/modules/shared/schemas";
 import {
   DELIVERABLE_TYPES,
   type DeliverableStatus,
 } from "@/server/db/schema";
 
-const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
-const timestampRegex = /^(\d{1,2}:)?\d{2}:\d{2}$/;
+export { httpUrlSchema };
 
-export const httpUrlSchema = z
-  .string()
-  .trim()
-  .url("Please enter a valid URL")
-  .refine(
-    (val) => {
-      try {
-        const parsed = new URL(val);
-        return parsed.protocol === "http:" || parsed.protocol === "https:";
-      } catch {
-        return false;
-      }
-    },
-    { message: "URL must use http:// or https:// protocol" }
-  );
+const timestampRegex = /^(\d{1,2}:)?\d{2}:\d{2}$/;
 
 export const timestampRefSchema = z
   .string()
@@ -36,7 +22,7 @@ export const createDeliverableSchema = z.object({
     .min(3, "Deliverable title must be at least 3 characters")
     .max(160),
   description: z.string().trim().max(1000).default(""),
-  dueDate: z.string().regex(isoDateRegex, "Due date must use YYYY-MM-DD format"),
+  dueDate: isoDateSchema("Due date must use YYYY-MM-DD format"),
 });
 
 export const updateDeliverableSchema = z
@@ -49,10 +35,7 @@ export const updateDeliverableSchema = z
       .max(160)
       .optional(),
     description: z.string().trim().max(1000).optional(),
-    dueDate: z
-      .string()
-      .regex(isoDateRegex, "Due date must use YYYY-MM-DD format")
-      .optional(),
+    dueDate: isoDateSchema("Due date must use YYYY-MM-DD format").optional(),
   })
   .refine(
     (data) =>

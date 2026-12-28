@@ -1,5 +1,5 @@
 import { formatIDR, terbilangIDR } from "@/lib/format";
-import { calculatePayout } from "@/modules/deals/state-machine";
+import { calculatePayout } from "@/modules/finance/payout";
 import type { DocumentType, PayoutStatus } from "@/server/db/schema";
 
 const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {

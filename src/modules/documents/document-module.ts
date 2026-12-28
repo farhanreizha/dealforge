@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import { and, eq, like } from "drizzle-orm";
 import { canViewDeal } from "@/modules/deals/visibility";
 import {
@@ -17,7 +16,16 @@ import {
   type VerificationFinancials,
   type VerificationPayoutInput,
 } from "@/modules/documents/verification";
-import type { SessionUser } from "@/server/auth/session";
+import {
+  fail,
+  generateEntityId,
+  type DbTransaction,
+  type ModuleActor,
+  type ModuleError,
+  type ModuleErrorCode,
+  type ModuleOk,
+  type ModuleResult,
+} from "@/modules/shared";
 import type { DealForgeDb } from "@/server/db";
 import {
   campaigns,
@@ -32,34 +40,13 @@ import {
 import { generateVerifiablePdfBuffer } from "@/server/services/pdf-generator";
 
 export type DocumentRecord = typeof documents.$inferSelect;
-export type DocumentTx = Parameters<Parameters<DealForgeDb["transaction"]>[0]>[0];
+export type DocumentTx = DbTransaction;
 
-/**
- * Minimal caller identity required by the Document module.
- * SessionUser is structurally assignable without conversion.
- */
-export type DocumentActor = Pick<SessionUser, "id" | "name" | "role">;
-
-export type DocumentErrorCode =
-  | "UNAUTHORIZED"
-  | "VALIDATION_ERROR"
-  | "FORBIDDEN"
-  | "NOT_FOUND"
-  | "CONFLICT";
-
-export interface DocumentError {
-  ok: false;
-  code: DocumentErrorCode;
-  message: string;
-  details?: Record<string, string[] | undefined>;
-}
-
-export interface DocumentOk<T> {
-  ok: true;
-  data: T;
-}
-
-export type DocumentResult<T> = DocumentOk<T> | DocumentError;
+export type DocumentActor = ModuleActor;
+export type DocumentErrorCode = ModuleErrorCode;
+export type DocumentError = ModuleError;
+export type DocumentOk<T> = ModuleOk<T>;
+export type DocumentResult<T> = ModuleResult<T>;
 
 export interface IssueDocumentInTxInput {
   dealId: string;
@@ -140,14 +127,6 @@ export interface DocumentModule {
   ): Promise<RenderDocumentPdfResult>;
 }
 
-function fail(
-  code: DocumentErrorCode,
-  message: string,
-  details?: Record<string, string[] | undefined>
-): DocumentError {
-  return details ? { ok: false, code, message, details } : { ok: false, code, message };
-}
-
 /**
  * Shared transactional document issuance helper used by Deal (MoU) and Finance (Invoice) modules.
  */
@@ -202,7 +181,7 @@ export async function issueDocumentInTx(
       const [createdDoc] = await tx
         .insert(documents)
         .values({
-          id: `doc_${crypto.randomUUID().slice(0, 8)}`,
+          id: generateEntityId("doc"),
           dealId: input.dealId,
           docType: input.docType,
           docNumber,

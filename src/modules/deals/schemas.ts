@@ -33,25 +33,8 @@ export const pitchSubmissionSchema = z.discriminatedUnion("mode", [
 ]);
 
 export const updatePitchSchema = z.discriminatedUnion("mode", [
-  z.object({
-    mode: z.literal("draft"),
-    title: z.string().trim().min(3, "Draft title must be at least 3 characters").max(160),
-    pitchSummary: z.string().trim().max(3000).default(""),
-    agreedAmount: z.coerce.number().int().min(0).default(0),
-  }),
-  z.object({
-    mode: z.literal("submitted"),
-    title: z.string().trim().min(5, "Pitch title must be at least 5 characters").max(160),
-    pitchSummary: z
-      .string()
-      .trim()
-      .min(20, "Pitch summary must be at least 20 characters before submitting")
-      .max(3000),
-    agreedAmount: z.coerce
-      .number()
-      .int("Proposed amount must be a whole number")
-      .min(100_000, "Proposed amount must be at least Rp100,000"),
-  }),
+  pitchDraftSchema.omit({ campaignId: true }),
+  pitchFinalSchema.omit({ campaignId: true }),
 ]);
 
 export const reviewDealSchema = z.discriminatedUnion("decision", [
