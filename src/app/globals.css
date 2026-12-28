@@ -30,8 +30,6 @@
 }
 
 @theme inline {
-  --color-background: var(--surface);
-  --color-foreground: var(--ink);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-subtle: var(--surface-subtle);

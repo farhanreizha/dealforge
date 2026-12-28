@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  calculatePayout,
   canTransitionDeal,
   canTransitionDeliverable,
 } from "@/modules/deals/state-machine";
+import { calculatePayout } from "@/modules/finance";
 
 describe("DealForge State Machine", () => {
   it("allows valid deal transitions per role", () => {

@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import type { ModuleErrorCode, ModuleResult } from "@/modules/shared/result";
 
-export type { ModuleErrorCode, ModuleResult };
-
 const ERROR_STATUS: Record<ModuleErrorCode, number> = {
   UNAUTHORIZED: 401,
   VALIDATION_ERROR: 400,

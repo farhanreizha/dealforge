@@ -13,11 +13,10 @@ import {
 } from "@/components/ui";
 import { useCreatePitchMutation } from "@/hooks/use-deal-mutations";
 import { extractErrorMessage, extractFieldErrors } from "@/lib/client-api";
-import { formatCompactNumber, formatIDR } from "@/lib/format";
+import { formatCompactNumber, formatIDR, formatShortDate } from "@/lib/format";
 import {
   computeDefaultPitchAmount,
   formatRateCardLabel,
-  formatShortDate,
 } from "@/modules/creator/workspace";
 import type { CampaignStatus } from "@/server/db/schema";
 

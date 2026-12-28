@@ -1,4 +1,5 @@
 import { formatIDR, terbilangIDR } from "@/lib/format";
+import { PAYOUT_STATUS_LABELS } from "@/lib/labels";
 import { calculatePayout } from "@/modules/finance/payout";
 import type { DocumentType, PayoutStatus } from "@/server/db/schema";
 
@@ -7,18 +8,8 @@ const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   invoice: "Official Payout Invoice",
 };
 
-const PAYOUT_STATUS_LABELS: Record<PayoutStatus, string> = {
-  pending: "Pending",
-  invoiced: "Invoiced",
-  paid: "Paid",
-};
-
 export function getDocumentTypeLabel(docType: DocumentType): string {
   return DOCUMENT_TYPE_LABELS[docType];
-}
-
-export function getPayoutStatusLabel(status: PayoutStatus): string {
-  return PAYOUT_STATUS_LABELS[status];
 }
 
 export function formatCampaignDisplay(
@@ -106,7 +97,7 @@ export function resolveVerificationFinancials(input: {
       terbilang: terbilangIDR(netAmount),
       terbilangLabel: "Indonesian legal wording (Net Terbilang)",
       payoutStatusLabel: input.payout
-        ? getPayoutStatusLabel(input.payout.status)
+        ? PAYOUT_STATUS_LABELS[input.payout.status]
         : "Invoiced",
       paidAtIso: input.payout?.paidAt ?? null,
       paidAtFormatted: formatVerificationDate(input.payout?.paidAt),

@@ -1,12 +1,8 @@
-import { formatDateTime, formatShortDate } from "@/lib/format";
 import type {
-  CampaignStatus,
   DealStatus,
   DeliverableStatus,
   PayoutStatus,
 } from "@/server/db/schema";
-
-export { formatDateTime, formatShortDate };
 
 const KNOWN_RATE_LABELS: Record<string, string> = {
   youtube_video: "YouTube Video",
@@ -255,10 +251,4 @@ export function getDealAttentionMeta(deal: DealAttentionInput): DealAttentionMet
     attentionLabel: null,
     attentionTone: "neutral",
   };
-}
-
-export function formatCampaignStatusLabel(status: CampaignStatus): string {
-  if (status === "open") return "Open for Pitches";
-  if (status === "archived") return "Archived";
-  return "Closed";
 }

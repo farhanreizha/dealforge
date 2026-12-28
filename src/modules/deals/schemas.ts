@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const pitchDraftSchema = z.object({
+const pitchDraftSchema = z.object({
   mode: z.literal("draft"),
   campaignId: z.string().trim().min(1, "Campaign is required"),
   title: z.string().trim().min(3, "Draft title must be at least 3 characters").max(160),
@@ -12,7 +12,7 @@ export const pitchDraftSchema = z.object({
     .default(0),
 });
 
-export const pitchFinalSchema = z.object({
+const pitchFinalSchema = z.object({
   mode: z.literal("submitted"),
   campaignId: z.string().trim().min(1, "Campaign is required"),
   title: z.string().trim().min(5, "Pitch title must be at least 5 characters").max(160),
