@@ -1,5 +1,4 @@
 export {
-  ACTIVITY_ACTIONS,
   recordActivityLog,
   type ActivityAction,
   type DbTransaction,

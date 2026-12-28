@@ -14,7 +14,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   finance: "Finance",
 };
 
-export const ROLE_ROUTE_MAP: Record<string, readonly UserRole[]> = {
+const ROLE_ROUTE_MAP: Record<string, readonly UserRole[]> = {
   "/creator": ["creator"],
   "/manager": ["campaign_manager"],
   "/brand": ["brand_admin"],

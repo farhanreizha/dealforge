@@ -42,7 +42,7 @@ const CAMPAIGN_TRANSITIONS: Record<CampaignStatus, readonly CampaignStatus[]> =
     archived: [],
   };
 
-export function canTransitionCampaign(
+function canTransitionCampaign(
   from: CampaignStatus,
   to: CampaignStatus
 ): boolean {

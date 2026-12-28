@@ -8,7 +8,7 @@ const globalForDb = globalThis as unknown as {
   libsqlClient?: ReturnType<typeof createClient>;
 };
 
-export const libsqlClient =
+const libsqlClient =
   globalForDb.libsqlClient ??
   createClient({
     url: databaseUrl,

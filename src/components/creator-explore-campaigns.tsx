@@ -15,10 +15,7 @@ import {
   SectionHeader,
   SurfaceCard,
 } from "@/components/ui";
-import { formatIDR } from "@/lib/format";
-import { formatShortDate } from "@/modules/creator/workspace";
-
-export type { ExploreCampaignItem };
+import { formatIDR, formatShortDate } from "@/lib/format";
 
 interface Props {
   campaigns: ExploreCampaignItem[];

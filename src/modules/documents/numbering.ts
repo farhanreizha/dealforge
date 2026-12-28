@@ -34,7 +34,7 @@ export function generateDealCode(sequence: number, date = new Date()): string {
  * Extracts the trailing numeric sequence from a deal code (`DF-2026-004`)
  * or document number (`MOU/DF/2026/08/0003`), returning 0 if not numeric.
  */
-export function extractTrailingSequence(identifier: string): number {
+function extractTrailingSequence(identifier: string): number {
   const match = /(?:^|[-/])(\d+)$/.exec(identifier.trim());
   if (!match) return 0;
   const parsed = Number.parseInt(match[1], 10);

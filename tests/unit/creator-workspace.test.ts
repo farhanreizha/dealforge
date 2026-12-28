@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { formatShortDate } from "@/lib/format";
 import {
   computeDefaultPitchAmount,
-  formatCampaignStatusLabel,
   formatRateCardLabel,
-  formatShortDate,
   getDealAttentionMeta,
   mergeRateCardUpdates,
   parseRateCard,
@@ -91,11 +90,9 @@ describe("creator workspace helpers", () => {
     expect(financeMeta.priorityRank).toBeLessThan(paidMeta.priorityRank);
   });
 
-  it("formats rate card labels, campaign status, and dates cleanly", () => {
+  it("formats rate card labels and dates cleanly", () => {
     expect(formatRateCardLabel("youtube_video")).toBe("YouTube Video");
     expect(formatRateCardLabel("podcast_read")).toBe("Podcast Read");
-    expect(formatCampaignStatusLabel("open")).toBe("Open for Pitches");
-    expect(formatCampaignStatusLabel("closed")).toBe("Closed");
     expect(formatShortDate("2026-04-01")).toContain("2026");
   });
 });

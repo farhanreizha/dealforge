@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ROLE_HOME_PATH, ROLE_LABELS } from "@/modules/auth/redirect";
+import { ROLE_HOME_PATH } from "@/modules/auth/redirect";
 import {
   SESSION_COOKIE_NAME,
   SESSION_MAX_AGE_SECONDS,
@@ -9,15 +9,6 @@ import {
   type SessionUser,
 } from "@/server/auth/token";
 import type { UserRole } from "@/server/db/schema";
-
-export {
-  ROLE_HOME_PATH,
-  ROLE_LABELS,
-  SESSION_COOKIE_NAME,
-  signSessionToken,
-  verifySessionToken,
-};
-export type { SessionUser };
 
 export async function setSessionCookie(user: SessionUser): Promise<void> {
   const token = await signSessionToken(user);

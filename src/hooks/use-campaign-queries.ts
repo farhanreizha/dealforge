@@ -5,7 +5,7 @@ import { apiRequest } from "@/lib/client-api";
 import type { CampaignRecord } from "@/modules/workspace";
 import type { CampaignStatus } from "@/server/db/schema";
 
-export const CAMPAIGNS_QUERY_KEY = ["campaigns"] as const;
+const CAMPAIGNS_QUERY_KEY = ["campaigns"] as const;
 
 export interface SaveCampaignVariables {
   campaignId?: string | null;

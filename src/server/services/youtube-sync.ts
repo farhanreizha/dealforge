@@ -1,7 +1,5 @@
 import type { YouTubeSyncResult } from "@/modules/media-kit/media-kit-module";
 
-export type { YouTubeSyncResult };
-
 export function buildMockYouTubeStats(
   handleOrChannel: string,
   now = new Date()

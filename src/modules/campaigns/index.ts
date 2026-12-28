@@ -1,10 +1,7 @@
 import { createCampaignModule } from "@/modules/campaigns/campaign-module";
 import { db } from "@/server/db";
 
-export {
-  canTransitionCampaign,
-  createCampaignModule,
-} from "@/modules/campaigns/campaign-module";
+export { createCampaignModule } from "@/modules/campaigns/campaign-module";
 export type {
   CampaignActor,
   CampaignError,

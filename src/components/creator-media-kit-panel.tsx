@@ -18,18 +18,15 @@ import {
   type CreatorProfilePayload,
 } from "@/hooks/use-media-kit-mutations";
 import { extractErrorMessage } from "@/lib/client-api";
-import { formatCompactNumber, formatIDR } from "@/lib/format";
+import { formatCompactNumber, formatDateTime, formatIDR } from "@/lib/format";
 import {
-  formatDateTime,
   formatRateCardLabel,
   parseRateCard,
 } from "@/modules/creator/workspace";
 
-export type CreatorProfileData = CreatorProfilePayload;
-
 interface Props {
   creatorName: string;
-  profile: CreatorProfileData | null;
+  profile: CreatorProfilePayload | null;
 }
 
 export function CreatorMediaKitPanel({ creatorName, profile }: Props) {
