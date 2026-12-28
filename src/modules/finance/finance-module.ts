@@ -6,7 +6,7 @@ import {
   calculatePayout,
   canTransitionDeal,
 } from "@/modules/deals/state-machine";
-import { filterVisibleDeals } from "@/modules/deals/visibility";
+import { canViewDeal, filterVisibleDeals } from "@/modules/deals/visibility";
 import { issueDocumentInTx } from "@/modules/documents";
 import { confirmPayoutSchema } from "@/modules/finance/schemas";
 import type { SessionUser } from "@/server/auth/session";
@@ -136,7 +136,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
           .where(eq(deals.id, dealId))
           .limit(1);
 
-        if (!deal) {
+        if (!deal || !canViewDeal(deal, actor)) {
           return fail("NOT_FOUND", "Deal not found");
         }
         if (deal.status !== "ready_for_finance" && deal.status !== "paid") {
@@ -241,7 +241,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
           .where(eq(deals.id, dealId))
           .limit(1);
 
-        if (!deal) {
+        if (!deal || !canViewDeal(deal, actor)) {
           return fail("NOT_FOUND", "Deal not found");
         }
         if (!canTransitionDeal(deal.status, "paid", actor.role)) {
@@ -403,7 +403,14 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
       let totalNet = 0;
 
       for (const deal of visibleDeals) {
-        const calc = calculatePayout(deal.agreedAmount);
+        const payout = payoutMap.get(deal.id);
+        const calc = payout
+          ? {
+              grossAmount: payout.grossAmount,
+              taxAmount: payout.taxAmount,
+              netAmount: payout.netAmount,
+            }
+          : calculatePayout(deal.agreedAmount);
         totalGross += calc.grossAmount;
         totalTax += calc.taxAmount;
         totalNet += calc.netAmount;
@@ -411,7 +418,6 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
         const dealDocs = allDocs.filter((d) => d.dealId === deal.id);
         const mou = dealDocs.find((d) => d.docType === "mou");
         const inv = dealDocs.find((d) => d.docType === "invoice");
-        const payout = payoutMap.get(deal.id);
 
         ledgerSheet.addRow({
           code: deal.code,
@@ -449,6 +455,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
         { header: "Spent Budget (IDR)", key: "spent", width: 20 },
         { header: "Remaining (IDR)", key: "remaining", width: 20 },
         { header: "Utilization (%)", key: "pct", width: 16 },
+        { header: "Overrun (IDR)", key: "overrun", width: 18 },
       ];
 
       budgetSheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
@@ -472,6 +479,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
           spent: cmp.spentBudget,
           remaining: point?.remainingBudget ?? 0,
           pct: point?.utilizationPct ?? 0,
+          overrun: point?.overrunAmount ?? 0,
         });
       }
 

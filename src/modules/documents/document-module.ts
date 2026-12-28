@@ -237,7 +237,7 @@ export function createDocumentModule(deps: DocumentModuleDeps): DocumentModule {
         .from(deals)
         .where(eq(deals.id, doc.dealId))
         .limit(1);
-      if (!deal) return null;
+      if (!deal || deal.status === "draft") return null;
 
       const [[campaign], [creator], [payout]] = await Promise.all([
         db
@@ -320,7 +320,7 @@ export function createDocumentModule(deps: DocumentModuleDeps): DocumentModule {
         .limit(1);
 
       if (!deal || !canViewDeal(deal, actor)) {
-        return fail("NOT_FOUND", "Associated deal not found");
+        return fail("NOT_FOUND", "Document not found");
       }
 
       const [[campaign], [creator], dealDeliverables, [payout]] =

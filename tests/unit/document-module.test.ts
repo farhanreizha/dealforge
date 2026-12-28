@@ -279,26 +279,29 @@ describe("Document module (in-memory SQLite + PDF/QR)", () => {
       })
     ).toMatchObject({ ok: false, code: "UNAUTHORIZED" });
 
-    // Missing document -> NOT_FOUND
+    // Missing document, non-owner creator, and draft-deal document all return identical NOT_FOUND messages
     expect(
       await docMod.renderPdf(BRAND_ADMIN, "doc_missing", {
         baseUrl: "http://localhost:3000",
       })
-    ).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    ).toEqual({ ok: false, code: "NOT_FOUND", message: "Document not found" });
 
     // Other creator cannot download someone else's document -> NOT_FOUND
     expect(
       await docMod.renderPdf(OTHER_CREATOR, mouDoc.id, {
         baseUrl: "http://localhost:3000",
       })
-    ).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    ).toEqual({ ok: false, code: "NOT_FOUND", message: "Document not found" });
 
     // Internal role cannot download document attached to a draft deal -> NOT_FOUND
     expect(
       await docMod.renderPdf(BRAND_ADMIN, draftDoc.id, {
         baseUrl: "http://localhost:3000",
       })
-    ).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    ).toEqual({ ok: false, code: "NOT_FOUND", message: "Document not found" });
+
+    // Public Verification Registry defensively hides any document tied to a draft deal
+    expect(await docMod.verifyByHash(draftDoc.verifyHash)).toBeNull();
 
     // Authorized owning Creator receives a valid PDF binary
     const rendered = await docMod.renderPdf(CREATOR, mouDoc.id, {

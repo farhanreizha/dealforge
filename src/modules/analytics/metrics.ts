@@ -13,6 +13,7 @@ export interface CampaignBudgetPoint {
   brandName: string;
   spentBudget: number;
   remainingBudget: number;
+  overrunAmount: number;
   totalBudget: number;
   utilizationPct: number;
 }
@@ -51,18 +52,19 @@ export function buildCampaignBudgetData(
   }>
 ): CampaignBudgetPoint[] {
   return campaigns.map((cmp) => {
-    const safeTotal = Math.max(1, cmp.totalBudget);
     const remaining = Math.max(0, cmp.totalBudget - cmp.spentBudget);
-    const utilizationPct = Math.min(
-      100,
-      Math.round((cmp.spentBudget / safeTotal) * 100)
-    );
+    const overrunAmount = Math.max(0, cmp.spentBudget - cmp.totalBudget);
+    const utilizationPct =
+      cmp.totalBudget > 0
+        ? Math.round((cmp.spentBudget / cmp.totalBudget) * 100)
+        : 0;
     return {
       id: cmp.id,
       name: cmp.title.length > 26 ? `${cmp.title.slice(0, 24)}…` : cmp.title,
       brandName: cmp.brandName,
       spentBudget: cmp.spentBudget,
       remainingBudget: remaining,
+      overrunAmount,
       totalBudget: cmp.totalBudget,
       utilizationPct,
     };

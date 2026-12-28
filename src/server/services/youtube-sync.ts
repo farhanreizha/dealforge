@@ -109,19 +109,40 @@ export async function fetchYouTubeChannelStats(
       return buildMockYouTubeStats(fallbackKey, getNow());
     }
 
-    const subscriberCount = Number.parseInt(
+    const parsedSubscribers = Number.parseInt(
       channel.statistics.subscriberCount ?? "0",
       10
     );
-    const totalViews = Number.parseInt(channel.statistics.viewCount ?? "0", 10);
-    const videoCount = Math.max(
-      1,
-      Number.parseInt(channel.statistics.videoCount ?? "1", 10)
+    const parsedTotalViews = Number.parseInt(
+      channel.statistics.viewCount ?? "0",
+      10
     );
+    const parsedVideoCount = Number.parseInt(
+      channel.statistics.videoCount ?? "1",
+      10
+    );
+
+    const subscriberCount =
+      Number.isFinite(parsedSubscribers) && parsedSubscribers >= 0
+        ? parsedSubscribers
+        : 0;
+    const totalViews =
+      Number.isFinite(parsedTotalViews) && parsedTotalViews >= 0
+        ? parsedTotalViews
+        : 0;
+    const videoCount =
+      Number.isFinite(parsedVideoCount) && parsedVideoCount > 0
+        ? parsedVideoCount
+        : 1;
+
     const avgViews = Math.round(totalViews / videoCount);
     const engagementRate =
       subscriberCount > 0
-        ? Number(Math.min(18, Math.max(1.2, (avgViews / subscriberCount) * 14)).toFixed(1))
+        ? Number(
+            Math.min(18, Math.max(1.2, (avgViews / subscriberCount) * 14)).toFixed(
+              1
+            )
+          )
         : 4.5;
 
     const resolvedHandle = channel.snippet?.customUrl
@@ -131,11 +152,11 @@ export async function fetchYouTubeChannelStats(
       : handleInput || "@creator";
 
     return {
-      youtubeChannelId: channel.id ?? channelIdInput ?? "UC_UNKNOWN",
+      youtubeChannelId: channel.id || channelIdInput || "UC_UNKNOWN",
       youtubeHandle: resolvedHandle,
-      subscriberCount: Number.isNaN(subscriberCount) ? 0 : subscriberCount,
-      avgViews: Number.isNaN(avgViews) ? 0 : avgViews,
-      engagementRate,
+      subscriberCount,
+      avgViews,
+      engagementRate: Number.isFinite(engagementRate) ? engagementRate : 4.5,
       source: "youtube_api",
       syncedAt: getNow().toISOString(),
     };
