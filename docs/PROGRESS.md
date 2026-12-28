@@ -156,6 +156,9 @@ File ini dirancang agar developer maupun AI agent pada sesi/percakapan lain dapa
    - Moved `pdf-generator.tsx` into [src/modules/documents/pdf-generator.tsx](../src/modules/documents/pdf-generator.tsx) using `resolveVerificationFinancials` and shared verification formatters, eliminating sideways imports from `src/modules/` into `src/server/services/`.
    - Inverted the Media Kit -> YouTube seam by moving `YouTubeSyncResult` into [media-kit-module.ts](../src/modules/media-kit/media-kit-module.ts) (exported by [media-kit/index.ts](../src/modules/media-kit/index.ts)) and having [youtube-sync.ts](../src/server/services/youtube-sync.ts) import from the module.
    - Upgraded [workspace-queries.ts](../src/modules/workspace/workspace-queries.ts) to O(D + N) `Map` grouping, deterministic ordering on `deliverables` and `revisionNotes`, and creator-role guarding in `getCreatorMediaKit`; rewired `financeModule.exportFinancialReport` onto `createWorkspaceQueries({ db })` (116/116 unit tests & `next build` passing).
+25. **Drift-Proof SQLite Test Harness & Shared Fixtures (2026-12-28)**:
+   - Replaced the hand-written 115-line SQL DDL mirror in [tests/helpers/test-db.ts](../tests/helpers/test-db.ts) with cached live DDL generated directly from `src/server/db/schema.ts` via `drizzle-kit/api` (`generateSQLiteDrizzleJson` + `generateSQLiteMigration`), eliminating schema drift in `:memory:` tests.
+   - Created [tests/helpers/fixtures.ts](../tests/helpers/fixtures.ts) (`TEST_ACTORS`, `seedUsers`, `seedCreatorProfile`, `seedCampaign`, `seedDeal`, `seedDeliverable`, `seedRevisionNote`, `seedDocument`, `seedPayout`, `seedActivityLog`) and migrated all 7 SQLite module suites (`deal`, `deliverable`, `document`, `finance`, `media-kit`, `workspace-queries`, `campaign`), removing ~650 lines of duplicated test setup boilerplate (116/116 unit tests & `next build` passing).
 
 ---
 

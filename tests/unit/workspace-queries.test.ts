@@ -4,25 +4,27 @@ import {
   type WorkspaceViewer,
 } from "@/modules/workspace";
 import {
-  activityLogs,
-  campaigns,
-  creatorProfiles,
-  deals,
-  deliverables,
-  documents,
-  payouts,
-  revisionNotes,
-  users,
-} from "@/server/db/schema";
+  DEFAULT_TEST_NOW,
+  seedActivityLog,
+  seedCampaign,
+  seedCreatorProfile,
+  seedDeal,
+  seedDeliverable,
+  seedDocument,
+  seedPayout,
+  seedRevisionNote,
+  seedUsers,
+  TEST_ACTORS,
+} from "../helpers/fixtures";
 import { createTestDb, type TestDbContext } from "../helpers/test-db";
 
-const NOW = "2026-06-28T09:00:00.000Z";
+const NOW = DEFAULT_TEST_NOW;
 
-const CREATOR: WorkspaceViewer = { id: "usr_creator_1", role: "creator" };
-const OTHER_CREATOR: WorkspaceViewer = { id: "usr_creator_2", role: "creator" };
-const MANAGER: WorkspaceViewer = { id: "usr_manager_1", role: "campaign_manager" };
-const BRAND_ADMIN: WorkspaceViewer = { id: "usr_brand_1", role: "brand_admin" };
-const FINANCE: WorkspaceViewer = { id: "usr_finance_1", role: "finance" };
+const CREATOR = TEST_ACTORS.creator;
+const OTHER_CREATOR = TEST_ACTORS.otherCreator;
+const MANAGER = TEST_ACTORS.manager;
+const BRAND_ADMIN = TEST_ACTORS.brandAdmin;
+const FINANCE = TEST_ACTORS.finance;
 
 describe("Workspace queries (in-memory SQLite)", () => {
   let ctx: TestDbContext;
@@ -30,144 +32,106 @@ describe("Workspace queries (in-memory SQLite)", () => {
   beforeEach(async () => {
     ctx = await createTestDb();
 
-    const person = (v: WorkspaceViewer, name: string, organization = "DealForge") => ({
-      id: v.id,
-      name,
-      email: `${v.id}@dealforge.dev`,
-      passwordHash: "secret-bcrypt-hash",
-      role: v.role,
-      organization,
-      createdAt: NOW,
-      updatedAt: NOW,
-    });
-
-    await ctx.db.insert(users).values([
-      person(CREATOR, "Raka Tech", "Raka Media Studio"),
-      person(OTHER_CREATOR, "Sinta Lifestyle", "Sinta Creative"),
-      person(MANAGER, "Dina Manager"),
-      person(BRAND_ADMIN, "Nadia Brand"),
-      person(FINANCE, "Budi Finance"),
-    ]);
-
-    await ctx.db.insert(creatorProfiles).values({
+    await seedUsers(
+      ctx.db,
+      [CREATOR, OTHER_CREATOR, MANAGER, BRAND_ADMIN, FINANCE],
+      { now: NOW }
+    );
+    await seedCreatorProfile(ctx.db, {
       id: "prof_1",
       userId: CREATOR.id,
       niche: "Tech",
-      youtubeHandle: "@rakatech",
-      subscriberCount: 250_000,
-      avgViews: 42_000,
-      engagementRate: 5.4,
+    });
+    await seedCampaign(ctx.db, {
+      id: "cmp_1",
+      brandAdminId: BRAND_ADMIN.id,
+      title: "Keyboard Launch",
+      brief: "Review video.",
+      createdAt: "2026-06-01T00:00:00.000Z",
+    });
+    await seedCampaign(ctx.db, {
+      id: "cmp_2",
+      brandAdminId: BRAND_ADMIN.id,
+      brandName: "Lumio",
+      title: "Lamp Launch",
+      category: "Home",
+      brief: "Unboxing.",
+      totalBudget: 5_000_000,
+      startDate: "2026-06-05",
+      endDate: "2026-07-05",
+      createdAt: "2026-06-05T00:00:00.000Z",
     });
 
-    await ctx.db.insert(campaigns).values([
-      {
-        id: "cmp_1",
-        brandAdminId: BRAND_ADMIN.id,
-        brandName: "Kinetix",
-        title: "Keyboard Launch",
-        category: "Tech",
-        brief: "Review video.",
-        totalBudget: 20_000_000,
-        spentBudget: 0,
-        status: "open",
-        startDate: "2026-06-01",
-        endDate: "2026-07-01",
-        createdAt: "2026-06-01T00:00:00.000Z",
-      },
-      {
-        id: "cmp_2",
-        brandAdminId: BRAND_ADMIN.id,
-        brandName: "Lumio",
-        title: "Lamp Launch",
-        category: "Home",
-        brief: "Unboxing.",
-        totalBudget: 5_000_000,
-        spentBudget: 0,
-        status: "open",
-        startDate: "2026-06-05",
-        endDate: "2026-07-05",
-        createdAt: "2026-06-05T00:00:00.000Z",
-      },
-    ]);
-
-    const deal = (
-      id: string,
-      code: string,
-      creatorId: string,
-      status: "draft" | "active" | "paid",
-      updatedAt: string
-    ) => ({
-      id,
-      code,
+    await seedDeal(ctx.db, {
+      id: "deal_active",
+      code: "DF-2026-001",
       campaignId: "cmp_1",
-      creatorId,
-      title: `Deal ${code}`,
-      pitchSummary: "Summary",
-      agreedAmount: 10_000_000,
-      status,
-      mediaKitSnapshotJson:
-        id === "deal_active"
-          ? JSON.stringify({ subscriberCount: 250_000, capturedAt: NOW })
-          : id === "deal_paid"
-            ? "{not valid json"
-            : "{}",
-      createdAt: NOW,
-      updatedAt,
+      creatorId: CREATOR.id,
+      status: "active",
+      mediaKitSnapshotJson: JSON.stringify({
+        subscriberCount: 250_000,
+        capturedAt: NOW,
+      }),
+      updatedAt: "2026-06-27T00:00:00.000Z",
+    });
+    await seedDeal(ctx.db, {
+      id: "deal_paid",
+      code: "DF-2026-002",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      status: "paid",
+      mediaKitSnapshotJson: "{not valid json",
+      updatedAt: "2026-06-28T00:00:00.000Z",
+    });
+    await seedDeal(ctx.db, {
+      id: "deal_draft",
+      code: "DF-2026-003",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      status: "draft",
+      updatedAt: "2026-06-29T00:00:00.000Z",
+    });
+    await seedDeal(ctx.db, {
+      id: "deal_other",
+      code: "DF-2026-004",
+      campaignId: "cmp_1",
+      creatorId: OTHER_CREATOR.id,
+      status: "active",
+      updatedAt: "2026-06-26T00:00:00.000Z",
     });
 
-    await ctx.db.insert(deals).values([
-      deal("deal_active", "DF-2026-001", CREATOR.id, "active", "2026-06-27T00:00:00.000Z"),
-      deal("deal_paid", "DF-2026-002", CREATOR.id, "paid", "2026-06-28T00:00:00.000Z"),
-      deal("deal_draft", "DF-2026-003", CREATOR.id, "draft", "2026-06-29T00:00:00.000Z"),
-      deal("deal_other", "DF-2026-004", OTHER_CREATOR.id, "active", "2026-06-26T00:00:00.000Z"),
-    ]);
-
-    await ctx.db.insert(deliverables).values({
+    await seedDeliverable(ctx.db, {
       id: "del_1",
       dealId: "deal_active",
-      type: "youtube_video",
       title: "Review Video",
       status: "revision_requested",
-      dueDate: "2026-07-01",
-      updatedAt: NOW,
     });
-
-    await ctx.db.insert(revisionNotes).values({
+    await seedRevisionNote(ctx.db, {
       id: "note_1",
       deliverableId: "del_1",
       authorId: MANAGER.id,
-      timestampRef: "01:15",
-      comment: "Clarify the warranty.",
-      isResolved: false,
-      createdAt: NOW,
     });
-
-    await ctx.db.insert(documents).values({
+    await seedDocument(ctx.db, {
       id: "doc_1",
       dealId: "deal_active",
       docType: "mou",
       docNumber: "MOU/DF/2026/06/0001",
       verifyHash: "df-mou-aaaaaaaa",
-      issuedAt: NOW,
     });
-
-    await ctx.db.insert(payouts).values({
+    await seedPayout(ctx.db, {
       id: "pay_1",
       dealId: "deal_paid",
       grossAmount: 10_000_000,
       taxAmount: 250_000,
       netAmount: 9_750_000,
       status: "paid",
-      createdAt: NOW,
     });
-
-    await ctx.db.insert(activityLogs).values({
+    await seedActivityLog(ctx.db, {
       id: "log_1",
       dealId: "deal_active",
       actorId: BRAND_ADMIN.id,
       action: "DEAL_LOCKED_MOU_ISSUED",
       summary: "Locked.",
-      createdAt: NOW,
     });
   });
 

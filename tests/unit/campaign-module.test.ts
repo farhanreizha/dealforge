@@ -1,31 +1,15 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  createCampaignModule,
-  type CampaignActor,
-} from "@/modules/campaigns";
-import { campaigns, users } from "@/server/db/schema";
+import { createCampaignModule } from "@/modules/campaigns";
+import { campaigns } from "@/server/db/schema";
+import { seedUsers, TEST_ACTORS } from "../helpers/fixtures";
 import { createTestDb, type TestDbContext } from "../helpers/test-db";
 
 const FIXED_NOW = new Date("2026-07-01T08:00:00.000Z");
 
-const BRAND_ADMIN: CampaignActor = {
-  id: "usr_brand_1",
-  name: "Dimas Wijaya",
-  role: "brand_admin",
-};
-
-const OTHER_BRAND_ADMIN: CampaignActor = {
-  id: "usr_brand_2",
-  name: "Rina Brand",
-  role: "brand_admin",
-};
-
-const CREATOR: CampaignActor = {
-  id: "usr_creator_1",
-  name: "Raka Pratama",
-  role: "creator",
-};
+const BRAND_ADMIN = TEST_ACTORS.brandAdmin;
+const OTHER_BRAND_ADMIN = TEST_ACTORS.otherBrandAdmin;
+const CREATOR = TEST_ACTORS.creator;
 
 const VALID_CAMPAIGN_INPUT = {
   brandName: "NovaGear",
@@ -43,19 +27,9 @@ describe("Campaign module (in-memory SQLite)", () => {
 
   beforeEach(async () => {
     ctx = await createTestDb();
-    const now = FIXED_NOW.toISOString();
-
-    await ctx.db.insert(users).values(
-      [BRAND_ADMIN, OTHER_BRAND_ADMIN, CREATOR].map((u) => ({
-        id: u.id,
-        name: u.name,
-        email: `${u.id}@dealforge.dev`,
-        passwordHash: "hash",
-        role: u.role,
-        createdAt: now,
-        updatedAt: now,
-      }))
-    );
+    await seedUsers(ctx.db, [BRAND_ADMIN, OTHER_BRAND_ADMIN, CREATOR], {
+      now: FIXED_NOW.toISOString(),
+    });
   });
 
   afterEach(() => {

@@ -2,33 +2,21 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import {
   createMediaKitModule,
-  type MediaKitActor,
   type YouTubeStatsSource,
 } from "@/modules/media-kit";
-import { creatorProfiles, users } from "@/server/db/schema";
+import { creatorProfiles } from "@/server/db/schema";
 import {
   buildMockYouTubeStats,
   fetchYouTubeChannelStats,
 } from "@/server/services/youtube-sync";
+import { seedUsers, TEST_ACTORS } from "../helpers/fixtures";
 import { createTestDb, type TestDbContext } from "../helpers/test-db";
 
 const NOW = new Date("2026-06-28T09:00:00.000Z");
 
-const CREATOR: MediaKitActor = {
-  id: "usr_creator_1",
-  name: "Raka Tech",
-  role: "creator",
-};
-const OTHER_CREATOR: MediaKitActor = {
-  id: "usr_creator_2",
-  name: "Sinta Lifestyle",
-  role: "creator",
-};
-const MANAGER: MediaKitActor = {
-  id: "usr_manager_1",
-  name: "Dina Manager",
-  role: "campaign_manager",
-};
+const CREATOR = TEST_ACTORS.creator;
+const OTHER_CREATOR = TEST_ACTORS.otherCreator;
+const MANAGER = TEST_ACTORS.manager;
 
 describe("Media Kit module (in-memory SQLite + stub YouTube source)", () => {
   let ctx: TestDbContext;
@@ -37,17 +25,7 @@ describe("Media Kit module (in-memory SQLite + stub YouTube source)", () => {
   beforeEach(async () => {
     ctx = await createTestDb();
     const iso = NOW.toISOString();
-    await ctx.db.insert(users).values(
-      [CREATOR, OTHER_CREATOR, MANAGER].map((u) => ({
-        id: u.id,
-        name: u.name,
-        email: `${u.id}@dealforge.dev`,
-        passwordHash: "hash",
-        role: u.role,
-        createdAt: iso,
-        updatedAt: iso,
-      }))
-    );
+    await seedUsers(ctx.db, [CREATOR, OTHER_CREATOR, MANAGER], { now: iso });
 
     youtubeStats = vi.fn<YouTubeStatsSource>(async (params) => ({
       youtubeChannelId: params.youtubeChannelId || "UC_STUB_CHANNEL",

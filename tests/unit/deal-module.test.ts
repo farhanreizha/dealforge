@@ -1,41 +1,27 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDealModule, type DealActor } from "@/modules/deals";
+import { createDealModule } from "@/modules/deals";
 import {
   activityLogs,
   campaigns,
   creatorProfiles,
   deals,
   documents,
-  users,
 } from "@/server/db/schema";
+import {
+  seedCampaign,
+  seedCreatorProfile,
+  seedUsers,
+  TEST_ACTORS,
+} from "../helpers/fixtures";
 import { createTestDb, type TestDbContext } from "../helpers/test-db";
 
 const FIXED_NOW = new Date("2026-06-15T10:00:00.000Z");
 
-const CREATOR: DealActor = {
-  id: "usr_creator_1",
-  name: "Raka Tech",
-  role: "creator",
-};
-
-const OTHER_CREATOR: DealActor = {
-  id: "usr_creator_2",
-  name: "Sinta Lifestyle",
-  role: "creator",
-};
-
-const MANAGER: DealActor = {
-  id: "usr_manager_1",
-  name: "Dina Manager",
-  role: "campaign_manager",
-};
-
-const BRAND_ADMIN: DealActor = {
-  id: "usr_brand_1",
-  name: "Nadia Brand",
-  role: "brand_admin",
-};
+const CREATOR = TEST_ACTORS.creator;
+const OTHER_CREATOR = TEST_ACTORS.otherCreator;
+const MANAGER = TEST_ACTORS.manager;
+const BRAND_ADMIN = TEST_ACTORS.brandAdmin;
 
 describe("Deal module (in-memory SQLite)", () => {
   let ctx: TestDbContext;
@@ -44,85 +30,30 @@ describe("Deal module (in-memory SQLite)", () => {
     ctx = await createTestDb();
     const now = FIXED_NOW.toISOString();
 
-    await ctx.db.insert(users).values([
-      {
-        id: CREATOR.id,
-        name: CREATOR.name,
-        email: "creator1@dealforge.dev",
-        passwordHash: "hash",
-        role: CREATOR.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: OTHER_CREATOR.id,
-        name: OTHER_CREATOR.name,
-        email: "creator2@dealforge.dev",
-        passwordHash: "hash",
-        role: OTHER_CREATOR.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: MANAGER.id,
-        name: MANAGER.name,
-        email: "manager@dealforge.dev",
-        passwordHash: "hash",
-        role: MANAGER.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: BRAND_ADMIN.id,
-        name: BRAND_ADMIN.name,
-        email: "brand@dealforge.dev",
-        passwordHash: "hash",
-        role: BRAND_ADMIN.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ]);
-
-    await ctx.db.insert(creatorProfiles).values({
-      id: "prof_1",
-      userId: CREATOR.id,
-      niche: "Tech & Productivity",
-      youtubeHandle: "@rakatech",
-      subscriberCount: 250_000,
-      avgViews: 42_000,
-      engagementRate: 5.4,
+    await seedUsers(ctx.db, [CREATOR, OTHER_CREATOR, MANAGER, BRAND_ADMIN], {
+      now,
     });
-
-    await ctx.db.insert(campaigns).values([
-      {
-        id: "cmp_open",
-        brandAdminId: BRAND_ADMIN.id,
-        brandName: "Kinetix",
-        title: "Q2 Mechanical Keyboard Launch",
-        category: "Tech",
-        brief: "Dedicated YouTube review highlighting latency and build quality.",
-        totalBudget: 10_000_000,
-        spentBudget: 8_000_000,
-        status: "open",
-        startDate: "2026-06-01",
-        endDate: "2026-07-01",
-        createdAt: now,
-      },
-      {
-        id: "cmp_closed",
-        brandAdminId: BRAND_ADMIN.id,
-        brandName: "Kinetix",
-        title: "Q1 Archived Campaign",
-        category: "Tech",
-        brief: "Closed campaign.",
-        totalBudget: 5_000_000,
-        spentBudget: 5_000_000,
-        status: "closed",
-        startDate: "2026-01-01",
-        endDate: "2026-02-01",
-        createdAt: now,
-      },
-    ]);
+    await seedCreatorProfile(ctx.db, { id: "prof_1", userId: CREATOR.id });
+    await seedCampaign(ctx.db, {
+      id: "cmp_open",
+      brandAdminId: BRAND_ADMIN.id,
+      totalBudget: 10_000_000,
+      spentBudget: 8_000_000,
+      status: "open",
+      createdAt: now,
+    });
+    await seedCampaign(ctx.db, {
+      id: "cmp_closed",
+      brandAdminId: BRAND_ADMIN.id,
+      title: "Q1 Archived Campaign",
+      brief: "Closed campaign.",
+      totalBudget: 5_000_000,
+      spentBudget: 5_000_000,
+      status: "closed",
+      startDate: "2026-01-01",
+      endDate: "2026-02-01",
+      createdAt: now,
+    });
   });
 
   afterEach(() => {

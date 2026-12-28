@@ -1,42 +1,28 @@
 import ExcelJS from "exceljs";
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createFinanceModule, type FinanceActor } from "@/modules/finance";
+import { createFinanceModule } from "@/modules/finance";
 import {
   activityLogs,
   campaigns,
-  deals,
   documents,
   payouts,
-  users,
 } from "@/server/db/schema";
+import {
+  seedCampaign,
+  seedDeal,
+  seedPayout,
+  seedUsers,
+  TEST_ACTORS,
+} from "../helpers/fixtures";
 import { createTestDb, type TestDbContext } from "../helpers/test-db";
 
 const FIXED_NOW = new Date("2026-06-25T15:00:00.000Z");
 
-const CREATOR: FinanceActor = {
-  id: "usr_creator_1",
-  name: "Raka Tech",
-  role: "creator",
-};
-
-const MANAGER: FinanceActor = {
-  id: "usr_manager_1",
-  name: "Dina Manager",
-  role: "campaign_manager",
-};
-
-const BRAND_ADMIN: FinanceActor = {
-  id: "usr_brand_1",
-  name: "Nadia Brand",
-  role: "brand_admin",
-};
-
-const FINANCE: FinanceActor = {
-  id: "usr_finance_1",
-  name: "Budi Finance",
-  role: "finance",
-};
+const CREATOR = TEST_ACTORS.creator;
+const MANAGER = TEST_ACTORS.manager;
+const BRAND_ADMIN = TEST_ACTORS.brandAdmin;
+const FINANCE = TEST_ACTORS.finance;
 
 describe("Finance module (in-memory SQLite)", () => {
   let ctx: TestDbContext;
@@ -45,109 +31,57 @@ describe("Finance module (in-memory SQLite)", () => {
     ctx = await createTestDb();
     const now = FIXED_NOW.toISOString();
 
-    await ctx.db.insert(users).values([
-      {
-        id: CREATOR.id,
-        name: CREATOR.name,
-        email: "creator@dealforge.dev",
-        passwordHash: "hash",
-        role: CREATOR.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: MANAGER.id,
-        name: MANAGER.name,
-        email: "manager@dealforge.dev",
-        passwordHash: "hash",
-        role: MANAGER.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: BRAND_ADMIN.id,
-        name: BRAND_ADMIN.name,
-        email: "brand@dealforge.dev",
-        passwordHash: "hash",
-        role: BRAND_ADMIN.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: FINANCE.id,
-        name: FINANCE.name,
-        email: "finance@dealforge.dev",
-        passwordHash: "hash",
-        role: FINANCE.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ]);
-
-    await ctx.db.insert(campaigns).values({
+    await seedUsers(ctx.db, [CREATOR, MANAGER, BRAND_ADMIN, FINANCE], { now });
+    await seedCampaign(ctx.db, {
       id: "cmp_1",
       brandAdminId: BRAND_ADMIN.id,
-      brandName: "Kinetix",
-      title: "Q2 Mechanical Keyboard Launch",
-      category: "Tech",
-      brief: "Dedicated video review.",
       totalBudget: 20_000_000,
       spentBudget: 12_000_000,
-      status: "open",
-      startDate: "2026-06-01",
-      endDate: "2026-07-01",
       createdAt: now,
     });
-
-    await ctx.db.insert(deals).values([
-      {
-        id: "deal_ready",
-        code: "DF-2026-001",
-        campaignId: "cmp_1",
-        creatorId: CREATOR.id,
-        title: "Ready for Payout Deal",
-        pitchSummary: "Verified sponsorship.",
-        agreedAmount: 10_000_000,
-        status: "ready_for_finance",
-        createdAt: "2026-06-20T10:00:00.000Z",
-        updatedAt: "2026-06-20T10:00:00.000Z",
-      },
-      {
-        id: "deal_active",
-        code: "DF-2026-002",
-        campaignId: "cmp_1",
-        creatorId: CREATOR.id,
-        title: "Still Active Deal",
-        pitchSummary: "In production.",
-        agreedAmount: 2_000_000,
-        status: "active",
-        createdAt: "2026-06-21T10:00:00.000Z",
-        updatedAt: "2026-06-21T10:00:00.000Z",
-      },
-      {
-        id: "deal_draft",
-        code: "DF-2026-003",
-        campaignId: "cmp_1",
-        creatorId: CREATOR.id,
-        title: "Creator Private Draft",
-        pitchSummary: "",
-        agreedAmount: 5_000_000,
-        status: "draft",
-        createdAt: "2026-06-22T10:00:00.000Z",
-        updatedAt: "2026-06-22T10:00:00.000Z",
-      },
-    ]);
-
-    await ctx.db.insert(payouts).values({
+    await seedDeal(ctx.db, {
+      id: "deal_ready",
+      code: "DF-2026-001",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      title: "Ready for Payout Deal",
+      pitchSummary: "Verified sponsorship.",
+      agreedAmount: 10_000_000,
+      status: "ready_for_finance",
+      createdAt: "2026-06-20T10:00:00.000Z",
+      updatedAt: "2026-06-20T10:00:00.000Z",
+    });
+    await seedDeal(ctx.db, {
+      id: "deal_active",
+      code: "DF-2026-002",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      title: "Still Active Deal",
+      pitchSummary: "In production.",
+      agreedAmount: 2_000_000,
+      status: "active",
+      createdAt: "2026-06-21T10:00:00.000Z",
+      updatedAt: "2026-06-21T10:00:00.000Z",
+    });
+    await seedDeal(ctx.db, {
+      id: "deal_draft",
+      code: "DF-2026-003",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      title: "Creator Private Draft",
+      pitchSummary: "",
+      agreedAmount: 5_000_000,
+      status: "draft",
+      createdAt: "2026-06-22T10:00:00.000Z",
+      updatedAt: "2026-06-22T10:00:00.000Z",
+    });
+    await seedPayout(ctx.db, {
       id: "pay_ready",
       dealId: "deal_ready",
-      financeId: null,
       grossAmount: 10_000_000,
       taxAmount: 250_000,
       netAmount: 9_750_000,
-      proofUrl: null,
       status: "pending",
-      paidAt: null,
       createdAt: "2026-06-20T10:00:00.000Z",
     });
   });
