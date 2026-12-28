@@ -31,32 +31,9 @@ import {
 } from "@/hooks/use-finance-mutations";
 import { extractErrorMessage, extractFieldErrors } from "@/lib/client-api";
 import { formatIDR } from "@/lib/format";
-import type { DealStatus, DocumentType, PayoutStatus } from "@/server/db/schema";
+import type { FinanceDealItem } from "@/modules/workspace/view-models";
 
-export interface FinanceDealItem {
-  id: string;
-  code: string;
-  title: string;
-  status: DealStatus;
-  agreedAmount: number;
-  creatorName: string;
-  creatorOrganization: string;
-  brandName: string;
-  grossAmount: number;
-  taxAmount: number;
-  netAmount: number;
-  payout: {
-    status: PayoutStatus;
-    proofUrl: string | null;
-    paidAt: string | null;
-  } | null;
-  documents: Array<{
-    id: string;
-    docType: DocumentType;
-    docNumber: string;
-    verifyHash: string;
-  }>;
-}
+export type { FinanceDealItem };
 
 interface Props {
   deals: FinanceDealItem[];
@@ -127,7 +104,7 @@ export function FinancePayoutManager({ deals }: Props) {
     : null;
 
   return (
-    <SurfaceCard className="space-y-4">
+    <SurfaceCard id="payouts" className="space-y-4">
       <SectionHeader
         title={`Payout Queue & Verifiable Invoices (${deals.length})`}
         subtitle="Issue QR-verified PDF invoices, attach transfer receipts, and confirm payouts."

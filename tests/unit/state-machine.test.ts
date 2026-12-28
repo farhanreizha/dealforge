@@ -3,7 +3,6 @@ import {
   calculatePayout,
   canTransitionDeal,
   canTransitionDeliverable,
-  getAllowedDealNextStatuses,
 } from "@/modules/deals/state-machine";
 
 describe("DealForge State Machine", () => {
@@ -20,15 +19,6 @@ describe("DealForge State Machine", () => {
     expect(canTransitionDeal("submitted", "active", "creator")).toBe(false);
     expect(canTransitionDeal("ready_for_finance", "paid", "brand_admin")).toBe(false);
     expect(canTransitionDeal("paid", "draft", "brand_admin")).toBe(false);
-  });
-
-  it("returns allowed next statuses accurately", () => {
-    expect(getAllowedDealNextStatuses("submitted", "brand_admin")).toEqual([
-      "returned",
-      "rejected",
-      "active",
-    ]);
-    expect(getAllowedDealNextStatuses("submitted", "finance")).toEqual([]);
   });
 
   it("enforces deliverable review and revision loop", () => {

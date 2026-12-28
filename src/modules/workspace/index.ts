@@ -2,6 +2,22 @@ import { createWorkspaceQueries } from "@/modules/workspace/workspace-queries";
 import { db } from "@/server/db";
 
 export { createWorkspaceQueries } from "@/modules/workspace/workspace-queries";
+export {
+  buildBrandWorkspace,
+  buildCreatorWorkspace,
+  buildFinanceWorkspace,
+  buildManagerWorkspace,
+  resolveDealPayoutSummary,
+  type BrandDealSummaryItem,
+  type BrandWorkspaceViewModel,
+  type CreatorDealCardItem,
+  type CreatorWorkspaceViewModel,
+  type DealPayoutSummary,
+  type FinanceDealItem,
+  type FinanceWorkspaceViewModel,
+  type ManagerRevisionDeliverable,
+  type ManagerWorkspaceViewModel,
+} from "@/modules/workspace/view-models";
 export type {
   ActivityLogRecord,
   CampaignRecord,

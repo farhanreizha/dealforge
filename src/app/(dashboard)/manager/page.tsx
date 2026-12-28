@@ -1,104 +1,155 @@
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, Clock, MessageSquareWarning } from "lucide-react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  MessageSquareWarning,
+} from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
-import { DealStatusBadge, DeliverableStatusBadge } from "@/components/status-badge";
-import { formatIDR } from "@/lib/format";
-import { workspaceQueries } from "@/modules/workspace";
+import {
+  DealStatusBadge,
+  DeliverableStatusBadge,
+  EmptyState,
+  SectionHeader,
+  StatCard,
+  SurfaceCard,
+} from "@/components/ui";
+import { formatIDR, formatShortDate } from "@/lib/format";
+import { DELIVERABLE_TYPE_LABELS } from "@/lib/labels";
+import { buildManagerWorkspace, workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
 
 export default async function ManagerDashboardPage() {
   const user = await requireSessionUser(["campaign_manager"]);
   const deals = await workspaceQueries.listVisibleDeals(user);
-
-  const submittedCount = deals.filter((d) => d.status === "submitted").length;
-  const activeCount = deals.filter((d) => d.status === "active").length;
-  const revisionDeliverables = deals.flatMap((d) =>
-    d.deliverables
-      .filter((del) => del.status === "in_review" || del.status === "revision_requested")
-      .map((del) => ({ ...del, dealCode: d.code, dealId: d.id, creatorName: d.creator?.name }))
-  );
+  const workspace = buildManagerWorkspace(deals);
 
   return (
     <DashboardShell
       user={user}
       title="Campaign Manager — Review Queue"
-      subtitle="Tinjau pitch masuk, kelola catatan revisi ber-timestamp, dan verifikasi konten tayang."
+      subtitle="Review incoming pitches, pin timestamped draft feedback, and verify live deliverables."
+      activeDealHref={workspace.activeDealHref}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <Clock className="h-5 w-5 text-blue-600" />
-          <p className="mt-2 text-2xl font-bold">{submittedCount}</p>
-          <p className="text-xs text-slate-500">Pitch Menunggu Review</p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <CheckCircle2 className="h-5 w-5 text-indigo-600" />
-          <p className="mt-2 text-2xl font-bold">{activeCount}</p>
-          <p className="text-xs text-slate-500">Deal Dalam Produksi</p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <MessageSquareWarning className="h-5 w-5 text-amber-600" />
-          <p className="mt-2 text-2xl font-bold">{revisionDeliverables.length}</p>
-          <p className="text-xs text-slate-500">Deliverable Butuh Aksi / Revisi</p>
-        </div>
+        <StatCard
+          label="Pitches Awaiting Review"
+          value={workspace.submittedCount}
+          tone={workspace.submittedCount > 0 ? "accent" : "default"}
+          icon={<Clock aria-hidden="true" className="h-4 w-4 text-accent" />}
+        />
+        <StatCard
+          label="Deals in Production"
+          value={workspace.activeCount}
+          icon={
+            <CheckCircle2
+              aria-hidden="true"
+              className="h-4 w-4 text-verified"
+            />
+          }
+        />
+        <StatCard
+          label="Deliverables Needing Action"
+          value={workspace.revisionDeliverables.length}
+          tone={
+            workspace.revisionDeliverables.length > 0 ? "warning" : "default"
+          }
+          icon={
+            <MessageSquareWarning
+              aria-hidden="true"
+              className="h-4 w-4 text-warning"
+            />
+          }
+        />
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="text-base font-bold text-slate-900">Semua Deal & Status Review</h2>
-        <div className="mt-4 divide-y divide-slate-100">
-          {deals.map((deal) => (
-            <div
-              key={deal.id}
-              className="flex flex-wrap items-center justify-between gap-4 py-3.5"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-slate-500">{deal.code}</span>
-                  <DealStatusBadge status={deal.status} />
-                </div>
-                <p className="mt-1 font-semibold text-slate-900">{deal.title}</p>
-                <p className="text-xs text-slate-500">
-                  Creator: {deal.creator?.name} · Brand: {deal.campaign?.brandName}
-                </p>
-              </div>
-              <div className="flex items-center gap-4">
-                <span className="text-sm font-bold text-slate-800">
-                  {formatIDR(deal.agreedAmount)}
-                </span>
-                <Link
-                  href={`/deals/${deal.id}`}
-                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
-                >
-                  Review Deal
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <SurfaceCard id="deals">
+        <SectionHeader
+          title={`All Deals & Review Status (${workspace.deals.length})`}
+          subtitle="Open any Deal Room to review pitches, define deliverables, or verify live links."
+        />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 className="text-base font-bold text-slate-900">
-          Deliverable Dalam Siklus Revisi / Review
-        </h2>
-        <div className="mt-4 space-y-3">
-          {revisionDeliverables.map((del) => (
-            <Link
-              key={del.id}
-              href={`/deals/${del.dealId}`}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 hover:border-indigo-300"
-            >
-              <div>
-                <p className="text-sm font-semibold text-slate-900">{del.title}</p>
-                <p className="text-xs text-slate-500">
-                  {del.dealCode} · {del.creatorName} · Tenggat {del.dueDate}
-                </p>
+        {workspace.deals.length === 0 ? (
+          <EmptyState
+            className="mt-4"
+            title="No deals in the review queue"
+            description="Submitted pitches and active sponsorship deals will appear here once creators start pitching open campaigns."
+          />
+        ) : (
+          <div className="mt-4 divide-y divide-border">
+            {workspace.deals.map((deal) => (
+              <div
+                key={deal.id}
+                className="flex flex-wrap items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs tabular-nums text-ink-muted">
+                      {deal.code}
+                    </span>
+                    <DealStatusBadge status={deal.status} />
+                  </div>
+                  <p className="mt-1 font-display text-sm font-bold text-ink sm:text-base">
+                    {deal.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    Creator: {deal.creator?.name ?? "Creator"} · Brand:{" "}
+                    {deal.campaign?.brandName ?? "Brand"}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-mono text-sm font-bold tabular-nums text-ink">
+                    {formatIDR(deal.agreedAmount)}
+                  </span>
+                  <Link
+                    href={`/deals/${deal.id}`}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/25 bg-accent-soft px-3.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent hover:text-accent-foreground sm:min-h-9"
+                  >
+                    Review Deal
+                    <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
-              <DeliverableStatusBadge status={del.status} />
-            </Link>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        )}
+      </SurfaceCard>
+
+      <SurfaceCard>
+        <SectionHeader
+          title={`Deliverables in Review / Revision Cycle (${workspace.revisionDeliverables.length})`}
+          subtitle="Prioritized by drafts awaiting your review and upcoming due dates."
+        />
+
+        {workspace.revisionDeliverables.length === 0 ? (
+          <EmptyState
+            className="mt-4"
+            title="All caught up on deliverable reviews"
+            description="No deliverables are currently waiting for draft review or open revision checks."
+          />
+        ) : (
+          <div className="mt-4 space-y-2.5">
+            {workspace.revisionDeliverables.map((del) => (
+              <Link
+                key={del.id}
+                href={`/deals/${del.dealId}`}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-3.5 transition hover:border-accent/60"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">{del.title}</p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    <span className="font-mono">{del.dealCode}</span> ·{" "}
+                    {del.creatorName} · {DELIVERABLE_TYPE_LABELS[del.type]} ·
+                    Due {formatShortDate(del.dueDate)}
+                  </p>
+                </div>
+                <DeliverableStatusBadge status={del.status} />
+              </Link>
+            ))}
+          </div>
+        )}
+      </SurfaceCard>
     </DashboardShell>
   );
 }

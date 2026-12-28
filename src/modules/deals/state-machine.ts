@@ -78,14 +78,4 @@ export function canTransitionDeliverable(
   return allowedRoles.includes(role);
 }
 
-export function getAllowedDealNextStatuses(
-  from: DealStatus,
-  role: UserRole
-): DealStatus[] {
-  const transitions = DEAL_TRANSITIONS[from] ?? {};
-  return (Object.entries(transitions) as [DealStatus, UserRole[]][])
-    .filter(([, roles]) => roles.includes(role))
-    .map(([status]) => status);
-}
-
 export { calculatePayout } from "@/modules/finance/payout";

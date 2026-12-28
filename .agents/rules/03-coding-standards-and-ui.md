@@ -19,7 +19,7 @@ description: TypeScript, Zod v4, React 19 / Next.js App Router UI conventions, a
   - **No `any`**: Use `unknown` with narrowing, or derive types from Drizzle (`typeof table.$inferSelect`, `typeof table.$inferInsert`) and Zod (`z.infer<typeof schema>`).
   - Use `import type` for type-only imports.
 - **Zod v4 Awareness**:
-  - The project uses `zod@^4.6.x`. Verify Zod v4 APIs before using deprecated v3 syntax (e.g., prefer `z.discriminatedUnion(...)`, `schema.safeParse(...)`, and standard error formatting via `parsed.error.flatten()` or `parsed.error.issues`).
+  - The project uses `zod@^4.6.x`. Verify Zod v4 APIs before using deprecated v3 syntax (e.g., prefer `z.discriminatedUnion(...)`, `z.url()`, `z.iso.date()`, `schema.safeParse(...)`, and standard error formatting via `z.flattenError(parsed.error)` via `validationFail` in `src/modules/shared/`).
 - **Pure Domain Logic**:
   - Put reusable validation schemas, document number generators, and state transition helpers in `src/modules/` so they can be imported by both server handlers and Vitest unit tests.
 
@@ -32,9 +32,10 @@ description: TypeScript, Zod v4, React 19 / Next.js App Router UI conventions, a
   - Add `"use client"` only to leaf interactive components (forms, dialogs, action buttons, filters, charts).
 - **Next.js 15 Async Request APIs**:
   - Always `await params`, `await searchParams`, and `await cookies()` in App Router pages, layouts, and Route Handlers.
-- **Reuse Shared UI Building Blocks**:
-  - Reuse `DashboardShell` (`src/components/dashboard-shell.tsx`), `StatusBadge` (`src/components/status-badge.tsx`), `DemoRoleSwitcher` (`src/components/demo-role-switcher.tsx`), and `cn()` (`src/lib/utils.ts`).
-  - Style with Tailwind CSS v4 utility classes consistent with the existing clean slate/indigo visual design.
+- **Reuse Shared UI Building Blocks & Design Tokens**:
+  - Reuse pragmatic atomic primitives from `src/components/ui/` (`Button`, `FormField`, `Input`, `Textarea`, `Select`, `AlertBanner`, `ExternalLink`, `SurfaceCard`, `SectionHeader`, `StatCard`, `EmptyState`, `ModalDialog`, and status badges), `DashboardShell` (`src/components/dashboard-shell.tsx`), `DemoRoleSwitcher` (`src/components/demo-role-switcher.tsx`), and `cn()` (`src/lib/utils.ts`).
+  - Style with DealForge's warm-paper/ink editorial design tokens defined in `src/app/globals.css` (`--surface`, `--surface-elevated`, `--surface-subtle`, `--ink`, `--ink-secondary`, `--ink-muted`, `--border`, `--border-strong`, `--accent`, `--verified`, `--warning`, `--danger`, `--band-ink`, `font-display`, `font-sans`, `font-mono tabular-nums`) and maintain ≥44px (`min-h-11`) touch targets on interactive controls.
+  - Perform client mutations and client-side data refreshes through `@tanstack/react-query` hooks in `src/hooks/` backed by `apiRequest` (`src/lib/client-api.ts`) rather than ad-hoc `fetch` calls.
 - **Icons (`lucide-react`)**:
   - Only import icons verified to exist in the installed `lucide-react` version. Avoid brand icons (`Youtube`, `Instagram`, etc.); use generic icons (`PlayCircle`, `Video`, `Globe`, `Link2`, `FileText`, etc.).
 - **User Feedback**:
