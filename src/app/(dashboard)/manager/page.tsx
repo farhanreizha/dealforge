@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard-shell";
 import {
+  buttonVariants,
   DealStatusBadge,
   DeliverableStatusBadge,
   EmptyState,
@@ -111,7 +112,12 @@ export default async function ManagerDashboardPage() {
                   </span>
                   <Link
                     href={`/deals/${deal.id}`}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/25 bg-accent-soft px-3.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent hover:text-accent-foreground sm:min-h-9"
+                    className={buttonVariants({
+                      variant: "secondary",
+                      size: "sm",
+                      className:
+                        "border-accent/25 bg-accent-soft text-accent hover:bg-accent hover:text-accent-foreground",
+                    })}
                   >
                     Review Deal
                     <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />

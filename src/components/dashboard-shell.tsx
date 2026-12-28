@@ -135,7 +135,7 @@ export function DashboardShell({
               href="/"
               className="flex min-h-11 items-center gap-2.5 font-display font-bold text-ink"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-band-ink font-display text-sm font-bold text-band-ink-foreground">
+              <span className="-ml-1.75 flex h-8 w-8 items-center justify-center rounded-lg bg-band-ink font-display text-sm font-bold text-band-ink-foreground">
                 DF
               </span>
               <span className="text-lg tracking-tight">DealForge</span>
@@ -209,7 +209,7 @@ export function DashboardShell({
 
         <main id="main-content" className="min-w-0 space-y-8">
           <div className="border-b border-border pb-4">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-balance text-ink sm:text-3xl">
               {title}
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-ink-secondary">

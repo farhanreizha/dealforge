@@ -121,7 +121,12 @@ export function AnalyticsCharts({ funnelData, budgetData }: Props) {
                     fontSize: "12px",
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: "11px" }} />
+                <Legend
+                  wrapperStyle={{ fontSize: "12px" }}
+                  formatter={(value) => (
+                    <span className="text-ink-secondary">{value}</span>
+                  )}
+                />
                 <Bar
                   dataKey="withinBudgetSpend"
                   name="Committed Spend"

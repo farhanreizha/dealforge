@@ -55,7 +55,7 @@ export function DeliverableCreateForm({
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="mt-4 space-y-3 rounded-xl border border-accent/25 bg-accent-soft/45 p-4"
+      className="mt-4 space-y-3 rounded-lg bg-accent-soft/50 p-4"
     >
       <p className="font-display text-xs font-bold uppercase tracking-wide text-accent">
         New Deliverable

@@ -47,7 +47,7 @@ export function FormField({
       </label>
       {children}
       {hint && !error && (
-        <p id={hintId} className="text-[11px] text-ink-muted">
+        <p id={hintId} className="text-xs text-ink-muted">
           {hint}
         </p>
       )}

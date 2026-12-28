@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Lock } from "lucide-react";
+import { buttonVariants } from "@/components/ui";
 
 export default function DealRoomNotFound() {
   return (
@@ -29,12 +30,12 @@ export default function DealRoomNotFound() {
                 <Lock aria-hidden="true" className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="font-mono text-xs font-semibold text-ink-muted">
-                  DEAL ROOM UNAVAILABLE
-                </p>
-                <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
                   Deal Room Not Found
                 </h1>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Unavailable or restricted for your current workspace role.
+                </p>
               </div>
             </div>
           </div>
@@ -52,14 +53,14 @@ export default function DealRoomNotFound() {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href="/login"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition hover:bg-accent-hover"
+                className={buttonVariants({ variant: "primary", size: "md" })}
               >
                 <ArrowLeft aria-hidden="true" className="h-4 w-4" />
                 Back to Workspace
               </Link>
               <Link
                 href="/"
-                className="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface-elevated px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-border-strong hover:bg-surface-subtle"
+                className={buttonVariants({ variant: "secondary", size: "md" })}
               >
                 DealForge Home
               </Link>

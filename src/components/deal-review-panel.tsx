@@ -15,6 +15,7 @@ import {
   Button,
   FormField,
   Input,
+  SectionHeader,
   SurfaceCard,
   Textarea,
 } from "@/components/ui";
@@ -23,6 +24,7 @@ import {
   useRevisePitchMutation,
 } from "@/hooks/use-deal-mutations";
 import { extractErrorMessage, extractFieldErrors } from "@/lib/client-api";
+import { formatIDR } from "@/lib/format";
 import type { DealStatus, UserRole } from "@/server/db/schema";
 
 interface Props {
@@ -88,6 +90,9 @@ export function DealReviewPanel({
     ? (reviewMutation.variables?.decision ?? null)
     : null;
 
+  const parsedAgreedAmount = Number(agreedAmount);
+  const parsedLockAmount = Number(lockAmount);
+
   async function handleCreatorSave(mode: "draft" | "submitted") {
     setError(null);
     setFieldErrors({});
@@ -148,7 +153,8 @@ export function DealReviewPanel({
 
   if (!canCreatorEdit && !canReview) {
     const showReturnNotice = Boolean(returnReason && status === "returned");
-    if (!success && !showReturnNotice) {
+    const showRejectedNotice = Boolean(returnReason && status === "rejected");
+    if (!success && !showReturnNotice && !showRejectedNotice) {
       return null;
     }
 
@@ -164,12 +170,21 @@ export function DealReviewPanel({
             <p className="mt-1 font-normal">{returnReason}</p>
           </AlertBanner>
         )}
+        {showRejectedNotice && (
+          <AlertBanner tone="danger">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <XCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Pitch Rejected
+            </p>
+            <p className="mt-1 font-normal">{returnReason}</p>
+          </AlertBanner>
+        )}
       </div>
     );
   }
 
   return (
-    <SurfaceCard className="border-accent/30 shadow-sm">
+    <SurfaceCard className="border-accent/35">
       {error && (
         <AlertBanner tone="danger" className="mb-4">
           {error}
@@ -182,22 +197,29 @@ export function DealReviewPanel({
       )}
 
       {canCreatorEdit && (
-        <div className="space-y-4">
-          <div>
-            <h2 className="font-display text-base font-bold text-ink">
-              {status === "returned"
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleCreatorSave("submitted");
+          }}
+          className="space-y-4"
+        >
+          <SectionHeader
+            title={
+              status === "returned"
                 ? "Revise & Resubmit Pitch"
-                : "Edit Draft Pitch"}
-            </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Update your proposal details and submit when ready for review.
-            </p>
-          </div>
+                : "Edit Draft Pitch"
+            }
+            subtitle="Update your proposal details and submit when ready for review."
+          />
 
           {returnReason && (
             <AlertBanner tone="warning">
               <p className="flex items-center gap-1.5 font-semibold">
-                <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <AlertCircle
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 shrink-0"
+                />
                 Reviewer Feedback
               </p>
               <p className="mt-1 font-normal">{returnReason}</p>
@@ -214,6 +236,9 @@ export function DealReviewPanel({
               <Input
                 id="deal-edit-title"
                 hasError={Boolean(fieldErrors.title)}
+                aria-describedby={
+                  fieldErrors.title ? "deal-edit-title-error" : undefined
+                }
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
@@ -223,6 +248,11 @@ export function DealReviewPanel({
               id="deal-edit-amount"
               label="Proposed Value (IDR)"
               required
+              hint={
+                Number.isFinite(parsedAgreedAmount) && parsedAgreedAmount > 0
+                  ? `Formatted: ${formatIDR(parsedAgreedAmount)}`
+                  : "Enter proposed sponsorship fee in IDR."
+              }
               error={fieldErrors.agreedAmount}
             >
               <Input
@@ -231,6 +261,11 @@ export function DealReviewPanel({
                 min={0}
                 step={500_000}
                 hasError={Boolean(fieldErrors.agreedAmount)}
+                aria-describedby={
+                  fieldErrors.agreedAmount
+                    ? "deal-edit-amount-error"
+                    : "deal-edit-amount-hint"
+                }
                 value={agreedAmount}
                 onChange={(e) => setAgreedAmount(e.target.value)}
                 className="font-mono tabular-nums"
@@ -248,6 +283,9 @@ export function DealReviewPanel({
               id="deal-edit-summary"
               rows={3}
               hasError={Boolean(fieldErrors.pitchSummary)}
+              aria-describedby={
+                fieldErrors.pitchSummary ? "deal-edit-summary-error" : undefined
+              }
               value={pitchSummary}
               onChange={(e) => setPitchSummary(e.target.value)}
             />
@@ -265,39 +303,45 @@ export function DealReviewPanel({
               Save Changes
             </Button>
             <Button
+              type="submit"
               variant="primary"
               disabled={isBusy}
               loading={pendingCreatorMode === "submitted"}
               loadingText="Submitting..."
-              onClick={() => void handleCreatorSave("submitted")}
             >
               <Send aria-hidden="true" className="h-3.5 w-3.5" />
               {status === "returned" ? "Resubmit Pitch" : "Submit Pitch"}
             </Button>
           </div>
-        </div>
+        </form>
       )}
 
       {canReview && (
         <div className="space-y-4">
-          <div>
-            <h2 className="font-display text-base font-bold text-ink">
-              Pitch Review &amp; Negotiation
-            </h2>
-            <p className="mt-0.5 text-xs text-ink-muted">
-              Return this pitch for creator revision, reject it, or lock the
-              deal to automatically issue a verifiable MoU.
-            </p>
-          </div>
+          <SectionHeader
+            title="Pitch Review & Negotiation"
+            subtitle="Return this pitch for creator revision, reject it, or lock the deal to automatically issue a verifiable MoU."
+          />
 
           {canLockDeal && (
-            <div className="rounded-xl border border-verified-border bg-verified-soft/70 p-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleReview("active");
+              }}
+              className="rounded-lg bg-verified-soft/75 p-4"
+            >
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <FormField
                   id="deal-lock-amount"
                   label="Final Agreed Value (IDR)"
+                  hint={
+                    Number.isFinite(parsedLockAmount) && parsedLockAmount > 0
+                      ? `Locks MoU at ${formatIDR(parsedLockAmount)}`
+                      : "Enter final agreed sponsorship value in IDR."
+                  }
                   error={fieldErrors.agreedAmount}
-                  className="min-w-[200px] flex-1"
+                  className="min-w-50 flex-1"
                 >
                   <Input
                     id="deal-lock-amount"
@@ -305,23 +349,28 @@ export function DealReviewPanel({
                     min={100_000}
                     step={500_000}
                     hasError={Boolean(fieldErrors.agreedAmount)}
+                    aria-describedby={
+                      fieldErrors.agreedAmount
+                        ? "deal-lock-amount-error"
+                        : "deal-lock-amount-hint"
+                    }
                     value={lockAmount}
                     onChange={(e) => setLockAmount(e.target.value)}
                     className="border-verified-border font-mono tabular-nums"
                   />
                 </FormField>
                 <Button
+                  type="submit"
                   variant="verified"
                   disabled={isBusy}
                   loading={pendingReviewDecision === "active"}
                   loadingText="Locking Deal..."
-                  onClick={() => void handleReview("active")}
                 >
                   <Lock aria-hidden="true" className="h-3.5 w-3.5" />
                   Approve &amp; Lock Deal (Issue MoU)
                 </Button>
               </div>
-            </div>
+            </form>
           )}
 
           <div className="space-y-3">
@@ -336,6 +385,11 @@ export function DealReviewPanel({
                 rows={2}
                 placeholder="e.g., Please revise proposed rate to Rp15,000,000 and add 1 Instagram Story deliverable."
                 hasError={Boolean(fieldErrors.returnReason)}
+                aria-describedby={
+                  fieldErrors.returnReason
+                    ? "deal-review-reason-error"
+                    : "deal-review-reason-hint"
+                }
                 value={reviewReason}
                 onChange={(e) => setReviewReason(e.target.value)}
               />
