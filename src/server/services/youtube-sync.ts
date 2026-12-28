@@ -53,17 +53,31 @@ interface YouTubeChannelsApiResponse {
   }>;
 }
 
-export async function fetchYouTubeChannelStats(params: {
-  youtubeChannelId?: string | null;
-  youtubeHandle?: string | null;
-}): Promise<YouTubeSyncResult> {
-  const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+export interface YouTubeFetchDeps {
+  /** Defaults to `process.env.YOUTUBE_API_KEY`. An empty value selects the mock adapter. */
+  apiKey?: string;
+  /** Defaults to global `fetch`; inject a stub to exercise the response parser offline. */
+  fetchImpl?: typeof fetch;
+  /** Defaults to `new Date()`. */
+  now?: () => Date;
+}
+
+export async function fetchYouTubeChannelStats(
+  params: {
+    youtubeChannelId?: string | null;
+    youtubeHandle?: string | null;
+  },
+  deps: YouTubeFetchDeps = {}
+): Promise<YouTubeSyncResult> {
+  const apiKey = (deps.apiKey ?? process.env.YOUTUBE_API_KEY)?.trim();
+  const doFetch = deps.fetchImpl ?? fetch;
+  const getNow = deps.now ?? (() => new Date());
   const handleInput = params.youtubeHandle?.trim() || "";
   const channelIdInput = params.youtubeChannelId?.trim() || "";
   const fallbackKey = handleInput || channelIdInput || "@dealforgecreator";
 
   if (!apiKey) {
-    return buildMockYouTubeStats(fallbackKey);
+    return buildMockYouTubeStats(fallbackKey, getNow());
   }
 
   try {
@@ -77,22 +91,22 @@ export async function fetchYouTubeChannelStats(params: {
     } else if (handleInput) {
       query.set("forHandle", handleInput.replace(/^@/, ""));
     } else {
-      return buildMockYouTubeStats(fallbackKey);
+      return buildMockYouTubeStats(fallbackKey, getNow());
     }
 
-    const res = await fetch(
+    const res = await doFetch(
       `https://www.googleapis.com/youtube/v3/channels?${query.toString()}`,
       { cache: "no-store" }
     );
 
     if (!res.ok) {
-      return buildMockYouTubeStats(fallbackKey);
+      return buildMockYouTubeStats(fallbackKey, getNow());
     }
 
     const data = (await res.json()) as YouTubeChannelsApiResponse;
     const channel = data.items?.[0];
     if (!channel?.statistics) {
-      return buildMockYouTubeStats(fallbackKey);
+      return buildMockYouTubeStats(fallbackKey, getNow());
     }
 
     const subscriberCount = Number.parseInt(
@@ -123,9 +137,9 @@ export async function fetchYouTubeChannelStats(params: {
       avgViews: Number.isNaN(avgViews) ? 0 : avgViews,
       engagementRate,
       source: "youtube_api",
-      syncedAt: new Date().toISOString(),
+      syncedAt: getNow().toISOString(),
     };
   } catch {
-    return buildMockYouTubeStats(fallbackKey);
+    return buildMockYouTubeStats(fallbackKey, getNow());
   }
 }
