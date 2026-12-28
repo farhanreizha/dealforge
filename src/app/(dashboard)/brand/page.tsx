@@ -23,6 +23,7 @@ export default async function BrandAdminDashboardPage() {
       <BrandCampaignsManager
         campaigns={campaigns}
         defaultBrandName={user.organization}
+        currentUserId={user.id}
       />
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5">

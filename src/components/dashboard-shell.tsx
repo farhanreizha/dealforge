@@ -13,10 +13,13 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
+import { Button } from "@/components/ui";
+import { useLogoutMutation } from "@/hooks/use-auth-mutations";
+import { extractErrorMessage } from "@/lib/client-api";
+import { DEMO_VERIFY_PATH } from "@/lib/demo-constants";
 import { ROLE_LABELS } from "@/modules/auth/redirect";
 import type { SessionUser } from "@/server/auth/token";
 import type { UserRole } from "@/server/db/schema";
-import { DEMO_VERIFY_PATH } from "@/lib/demo-constants";
 import { DemoRoleSwitcher } from "./demo-role-switcher";
 
 interface NavItem {
@@ -26,8 +29,15 @@ interface NavItem {
   matchPrefix?: boolean;
 }
 
-function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
+function getRoleNav(
+  role: UserRole,
+  activeDealHref: string | null | undefined,
+  showDemoVerifyLink: boolean
+): NavItem[] {
   const creatorDealHref = activeDealHref ?? "/creator#deals";
+  const demoVerifyItems: NavItem[] = showDemoVerifyLink
+    ? [{ href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck }]
+    : [];
 
   const map: Record<UserRole, NavItem[]> = {
     creator: [
@@ -38,7 +48,7 @@ function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
         icon: Handshake,
         matchPrefix: Boolean(activeDealHref),
       },
-      { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
+      ...demoVerifyItems,
     ],
     campaign_manager: [
       { href: "/manager", label: "Review Queue", icon: CheckCircle2 },
@@ -48,7 +58,7 @@ function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
         icon: Handshake,
         matchPrefix: true,
       },
-      { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
+      ...demoVerifyItems,
     ],
     brand_admin: [
       { href: "/brand", label: "Brand Campaigns", icon: Briefcase },
@@ -58,7 +68,7 @@ function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
         icon: Handshake,
         matchPrefix: true,
       },
-      { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
+      ...demoVerifyItems,
     ],
     finance: [
       { href: "/finance", label: "Payout & Invoices", icon: Wallet },
@@ -68,7 +78,7 @@ function getRoleNav(role: UserRole, activeDealHref?: string | null): NavItem[] {
         icon: FileCheck2,
         matchPrefix: true,
       },
-      { href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck },
+      ...demoVerifyItems,
     ],
   };
 
@@ -90,25 +100,21 @@ export function DashboardShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
-  const navItems = getRoleNav(user.role, activeDealHref);
+  const logoutMutation = useLogoutMutation();
+  const showDemoVerifyLink = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const navItems = getRoleNav(user.role, activeDealHref, showDemoVerifyLink);
 
   async function handleLogout() {
-    setSigningOut(true);
     setSignOutError(null);
     try {
-      const res = await fetch("/api/auth/logout", { method: "POST" });
-      if (!res.ok) {
-        setSignOutError("Could not sign out. Please try again.");
-        setSigningOut(false);
-        return;
-      }
+      await logoutMutation.mutateAsync();
       router.push("/login");
       router.refresh();
-    } catch {
-      setSignOutError("Network error while signing out.");
-      setSigningOut(false);
+    } catch (err) {
+      setSignOutError(
+        extractErrorMessage(err, "Could not sign out. Please try again.")
+      );
     }
   }
 
@@ -149,15 +155,17 @@ export function DashboardShell({
                 {ROLE_LABELS[user.role]}
               </p>
             </div>
-            <button
-              type="button"
-              disabled={signingOut}
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={logoutMutation.isPending}
+              loadingText="Signing out..."
               onClick={() => void handleLogout()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink-secondary transition hover:border-border-strong hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
+              className="min-h-11 rounded-xl px-3.5 py-2 sm:min-h-9"
             >
               <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
-              {signingOut ? "Signing out..." : "Sign Out"}
-            </button>
+              Sign Out
+            </Button>
           </div>
         </div>
         {signOutError && (

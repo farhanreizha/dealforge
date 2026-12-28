@@ -13,10 +13,13 @@ import {
   User,
   Wallet,
 } from "lucide-react";
+import { AlertBanner, FormField, Input } from "@/components/ui";
 import {
-  DEMO_DEFAULT_CREDENTIALS,
-  DEMO_ROLE_ACCOUNTS,
-} from "@/lib/demo-constants";
+  useDemoSwitchMutation,
+  useLoginMutation,
+} from "@/hooks/use-auth-mutations";
+import { extractErrorMessage } from "@/lib/client-api";
+import { DEMO_ROLE_ACCOUNTS } from "@/lib/demo-constants";
 import type { UserRole } from "@/server/db/schema";
 
 const ROLE_ICONS: Record<
@@ -31,6 +34,10 @@ const ROLE_ICONS: Record<
 
 export interface LoginWorkspaceProps {
   isDemoMode: boolean;
+  demoCredentials: {
+    email: string;
+    password: string;
+  } | null;
   nextPath: string | null;
   currentUser: {
     name: string;
@@ -40,10 +47,9 @@ export interface LoginWorkspaceProps {
   } | null;
 }
 
-type PendingAction = "credentials" | UserRole | null;
-
 export function LoginWorkspace({
   isDemoMode,
+  demoCredentials,
   nextPath,
   currentUser,
 }: LoginWorkspaceProps) {
@@ -54,78 +60,60 @@ export function LoginWorkspace({
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [demoError, setDemoError] = useState<string | null>(null);
-  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
-  const isBusy = pendingAction !== null;
+  const loginMutation = useLoginMutation();
+  const demoSwitchMutation = useDemoSwitchMutation();
+
+  const isCredentialPending = loginMutation.isPending;
+  const pendingDemoRole = demoSwitchMutation.isPending
+    ? (demoSwitchMutation.variables?.role ?? null)
+    : null;
+  const isBusy = isCredentialPending || demoSwitchMutation.isPending;
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFormError(null);
     setDemoError(null);
-    setPendingAction("credentials");
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password,
-          next: nextPath ?? undefined,
-        }),
+      const data = await loginMutation.mutateAsync({
+        email,
+        password,
+        next: nextPath,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setFormError(data.error ?? "Sign-in failed. Please try again.");
-        return;
-      }
       router.push(data.redirectTo);
       router.refresh();
-    } catch {
+    } catch (err) {
       setFormError(
-        "Unable to reach the server. Check your connection and try again."
+        extractErrorMessage(err, "Sign-in failed. Please try again.")
       );
-    } finally {
-      setPendingAction(null);
     }
   }
 
   async function handleDemoSwitch(role: UserRole) {
     setFormError(null);
     setDemoError(null);
-    setPendingAction(role);
     try {
-      const res = await fetch("/api/auth/demo-switch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role,
-          next: nextPath ?? undefined,
-        }),
+      const data = await demoSwitchMutation.mutateAsync({
+        role,
+        next: nextPath,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setDemoError(data.error ?? "Unable to start demo session.");
-        return;
-      }
       router.push(data.redirectTo);
       router.refresh();
-    } catch {
+    } catch (err) {
       setDemoError(
-        "Unable to reach the server. Check your connection and try again."
+        extractErrorMessage(err, "Unable to start demo session.")
       );
-    } finally {
-      setPendingAction(null);
     }
   }
 
   function handleFillDemoCredentials() {
-    setEmail(DEMO_DEFAULT_CREDENTIALS.email);
-    setPassword(DEMO_DEFAULT_CREDENTIALS.password);
+    if (!demoCredentials) return;
+    setEmail(demoCredentials.email);
+    setPassword(demoCredentials.password);
     setFormError(null);
     submitButtonRef.current?.focus();
   }
 
-  const isCredentialPending = pendingAction === "credentials";
   const isOtherPendingForForm = isBusy && !isCredentialPending;
 
   return (
@@ -176,19 +164,16 @@ export function LoginWorkspace({
               </p>
 
               {demoError ? (
-                <div
-                  role="alert"
-                  className="mt-4 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
-                >
+                <AlertBanner tone="danger" className="mt-4 text-sm">
                   {demoError}
-                </div>
+                </AlertBanner>
               ) : null}
             </div>
 
             <ol className="divide-y divide-band-ink-border">
               {DEMO_ROLE_ACCOUNTS.map((acc, index) => {
                 const Icon = ROLE_ICONS[acc.role];
-                const isRolePending = pendingAction === acc.role;
+                const isRolePending = pendingDemoRole === acc.role;
                 const isOtherPending = isBusy && !isRolePending;
                 const isCurrentRole = currentUser?.role === acc.role;
                 const showStartHere = !currentUser && index === 0;
@@ -199,7 +184,7 @@ export function LoginWorkspace({
                       type="button"
                       disabled={isBusy}
                       aria-busy={isRolePending}
-                      onClick={() => handleDemoSwitch(acc.role)}
+                      onClick={() => void handleDemoSwitch(acc.role)}
                       className={`group flex min-h-11 w-full items-start gap-4 px-6 py-4 text-left transition-colors hover:bg-band-ink-surface active:bg-band-ink-surface sm:px-7 ${
                         isOtherPending ? "opacity-60" : ""
                       }`}
@@ -287,24 +272,14 @@ export function LoginWorkspace({
           ) : null}
 
           {formError ? (
-            <div
-              id="login-error"
-              role="alert"
-              className="mt-4 rounded-xl border border-danger-border bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
-            >
+            <AlertBanner id="login-error" tone="danger" className="mt-4 text-sm">
               {formError}
-            </div>
+            </AlertBanner>
           ) : null}
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="block text-sm font-medium text-ink"
-              >
-                Email
-              </label>
-              <input
+            <FormField id="login-email" label="Email">
+              <Input
                 id="login-email"
                 name="email"
                 type="email"
@@ -314,26 +289,20 @@ export function LoginWorkspace({
                 spellCheck={false}
                 placeholder="name@company.com"
                 required
-                aria-invalid={Boolean(formError)}
+                hasError={Boolean(formError)}
                 aria-describedby={formError ? "login-error" : undefined}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (formError) setFormError(null);
                 }}
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-border-strong bg-surface-elevated px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:border-accent"
+                className="min-h-11 border-border-strong"
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label
-                htmlFor="login-password"
-                className="block text-sm font-medium text-ink"
-              >
-                Password
-              </label>
-              <div className="relative mt-1.5">
-                <input
+            <FormField id="login-password" label="Password">
+              <div className="relative">
+                <Input
                   id="login-password"
                   name="password"
                   type={showPassword ? "text" : "password"}
@@ -341,14 +310,14 @@ export function LoginWorkspace({
                   minLength={6}
                   placeholder="Enter your password"
                   required
-                  aria-invalid={Boolean(formError)}
+                  hasError={Boolean(formError)}
                   aria-describedby={formError ? "login-error" : undefined}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
                     if (formError) setFormError(null);
                   }}
-                  className="min-h-11 w-full rounded-xl border border-border-strong bg-surface-elevated py-2.5 pl-3.5 pr-12 text-sm text-ink placeholder:text-ink-muted focus:border-accent"
+                  className="min-h-11 border-border-strong pr-12"
                 />
                 <button
                   type="button"
@@ -364,7 +333,7 @@ export function LoginWorkspace({
                   )}
                 </button>
               </div>
-            </div>
+            </FormField>
 
             <button
               ref={submitButtonRef}
@@ -389,12 +358,12 @@ export function LoginWorkspace({
             </button>
           </form>
 
-          {isDemoMode ? (
+          {isDemoMode && demoCredentials ? (
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-ink-muted">
               <span>
                 Demo password:{" "}
                 <code className="font-mono font-semibold text-ink">
-                  {DEMO_DEFAULT_CREDENTIALS.password}
+                  {demoCredentials.password}
                 </code>
               </span>
               <button

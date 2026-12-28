@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { LoginWorkspace } from "@/components/login-workspace";
+import { DEMO_DEFAULT_CREDENTIALS } from "@/lib/demo-constants";
 import {
   ROLE_LABELS,
   resolvePostAuthRedirect,
@@ -86,6 +87,7 @@ export default async function LoginPage({
       >
         <LoginWorkspace
           isDemoMode={isDemoMode}
+          demoCredentials={isDemoMode ? DEMO_DEFAULT_CREDENTIALS : null}
           nextPath={nextPath}
           currentUser={currentUser}
         />
