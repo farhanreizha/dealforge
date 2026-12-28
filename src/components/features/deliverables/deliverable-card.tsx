@@ -9,11 +9,14 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
+  Badge,
   Button,
   DeliverableStatusBadge,
   ExternalLink,
+  FormField,
   Input,
   Select,
+  type ButtonVariant,
 } from "@/components/ui";
 import { RevisionNotesList } from "@/components/features/deliverables/revision-notes-list";
 import type { DeliverableItem } from "@/components/features/deliverables/types";
@@ -23,13 +26,99 @@ import {
   useSubmitDeliverableUrlMutation,
   useUpdateDeliverableMutation,
 } from "@/hooks/use-deliverable-mutations";
-import { extractErrorMessage } from "@/lib/client-api";
+import { extractErrorMessage, extractFieldErrors } from "@/lib/client-api";
 import { formatShortDate } from "@/lib/format";
 import {
   DELIVERABLE_TYPE_LABELS,
   DELIVERABLE_TYPE_OPTIONS,
 } from "@/lib/labels";
 import type { DeliverableType } from "@/server/db/schema";
+
+interface TimestampNoteFormProps {
+  idPrefix: string;
+  heading: string;
+  headingTone?: "warning" | "neutral";
+  timestamp: string;
+  comment: string;
+  onTimestampChange: (value: string) => void;
+  onCommentChange: (value: string) => void;
+  placeholder: string;
+  timestampPlaceholder: string;
+  submitLabel: string;
+  loadingText: string;
+  loading: boolean;
+  buttonVariant: ButtonVariant;
+  inputBorderClass?: string;
+  onSubmit: () => void;
+}
+
+function TimestampNoteForm({
+  idPrefix,
+  heading,
+  headingTone = "neutral",
+  timestamp,
+  comment,
+  onTimestampChange,
+  onCommentChange,
+  placeholder,
+  timestampPlaceholder,
+  submitLabel,
+  loadingText,
+  loading,
+  buttonVariant,
+  inputBorderClass,
+  onSubmit,
+}: TimestampNoteFormProps) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!comment.trim()) return;
+        onSubmit();
+      }}
+      className="space-y-2"
+    >
+      <p
+        className={
+          headingTone === "warning"
+            ? "text-xs font-semibold text-warning"
+            : "text-xs font-semibold text-ink-secondary"
+        }
+      >
+        {heading}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          id={`${idPrefix}-timestamp`}
+          aria-label="Timestamp (MM:SS)"
+          placeholder={timestampPlaceholder}
+          value={timestamp}
+          onChange={(e) => onTimestampChange(e.target.value)}
+          className={`w-24 py-2 font-mono text-xs ${inputBorderClass ?? ""}`}
+        />
+        <Input
+          id={`${idPrefix}-comment`}
+          aria-label="Revision feedback comment"
+          placeholder={placeholder}
+          value={comment}
+          onChange={(e) => onCommentChange(e.target.value)}
+          className={`min-w-[200px] flex-1 py-2 text-xs ${inputBorderClass ?? ""}`}
+        />
+        <Button
+          type="submit"
+          variant={buttonVariant}
+          size="sm"
+          disabled={!comment.trim()}
+          loading={loading}
+          loadingText={loadingText}
+        >
+          <MessageSquarePlus aria-hidden="true" className="h-3.5 w-3.5" />
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
 
 interface DeliverableCardProps {
   deliverable: DeliverableItem;
@@ -58,6 +147,9 @@ export function DeliverableCard({
   const [editTitle, setEditTitle] = useState(del.title);
   const [editDescription, setEditDescription] = useState(del.description);
   const [editDueDate, setEditDueDate] = useState(del.dueDate);
+  const [editFieldErrors, setEditFieldErrors] = useState<
+    Record<string, string>
+  >({});
 
   const [draftUrl, setDraftUrl] = useState(del.draftUrl ?? "");
   const [liveUrl, setLiveUrl] = useState(del.liveUrl ?? "");
@@ -80,10 +172,13 @@ export function DeliverableCard({
     setEditTitle(del.title);
     setEditDescription(del.description);
     setEditDueDate(del.dueDate);
+    setEditFieldErrors({});
     setIsEditing(true);
   }
 
-  async function handleSaveEdit() {
+  async function handleSaveEdit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setEditFieldErrors({});
     try {
       await updateMutation.mutateAsync({
         deliverableId: del.id,
@@ -95,6 +190,7 @@ export function DeliverableCard({
       setIsEditing(false);
       onSuccess("Deliverable updated.");
     } catch (err) {
+      setEditFieldErrors(extractFieldErrors(err));
       onError(extractErrorMessage(err, "Failed to update deliverable."));
     }
   }
@@ -181,41 +277,77 @@ export function DeliverableCard({
   return (
     <article className="rounded-xl border border-border bg-surface p-4">
       {isEditing ? (
-        <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <Select
-              aria-label="Deliverable type"
-              value={editType}
-              onChange={(e) => setEditType(e.target.value as DeliverableType)}
-              className="py-2 text-xs"
+        <form onSubmit={(e) => void handleSaveEdit(e)} className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <FormField
+              id={`edit-type-${del.id}`}
+              label="Type"
+              error={editFieldErrors.type}
             >
-              {DELIVERABLE_TYPE_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {DELIVERABLE_TYPE_LABELS[option]}
-                </option>
-              ))}
-            </Select>
-            <Input
-              aria-label="Deliverable title"
-              value={editTitle}
-              onChange={(e) => setEditTitle(e.target.value)}
-              className="py-2 text-xs"
-            />
-            <Input
-              aria-label="Deliverable due date"
-              type="date"
-              value={editDueDate}
-              onChange={(e) => setEditDueDate(e.target.value)}
-              className="py-2 text-xs"
-            />
+              <Select
+                id={`edit-type-${del.id}`}
+                value={editType}
+                hasError={Boolean(editFieldErrors.type)}
+                onChange={(e) => setEditType(e.target.value as DeliverableType)}
+                className="py-2 text-xs"
+              >
+                {DELIVERABLE_TYPE_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {DELIVERABLE_TYPE_LABELS[option]}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            <FormField
+              id={`edit-title-${del.id}`}
+              label="Title"
+              required
+              error={editFieldErrors.title}
+            >
+              <Input
+                id={`edit-title-${del.id}`}
+                required
+                hasError={Boolean(editFieldErrors.title)}
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="py-2 text-xs"
+              />
+            </FormField>
+
+            <FormField
+              id={`edit-due-${del.id}`}
+              label="Due Date"
+              required
+              error={editFieldErrors.dueDate}
+            >
+              <Input
+                id={`edit-due-${del.id}`}
+                required
+                type="date"
+                hasError={Boolean(editFieldErrors.dueDate)}
+                value={editDueDate}
+                onChange={(e) => setEditDueDate(e.target.value)}
+                className="py-2 text-xs"
+              />
+            </FormField>
           </div>
-          <Input
-            aria-label="Deliverable description"
-            value={editDescription}
-            onChange={(e) => setEditDescription(e.target.value)}
-            placeholder="Description..."
-            className="py-2 text-xs"
-          />
+
+          <FormField
+            id={`edit-desc-${del.id}`}
+            label="Brief / Requirements"
+            error={editFieldErrors.description}
+          >
+            <Input
+              id={`edit-desc-${del.id}`}
+              hasError={Boolean(editFieldErrors.description)}
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              placeholder="Key talking points, CTA link, or aspect ratio notes..."
+              className="py-2 text-xs"
+            />
+          </FormField>
+
           <div className="flex justify-end gap-2">
             <Button
               variant="secondary"
@@ -226,30 +358,32 @@ export function DeliverableCard({
               Cancel
             </Button>
             <Button
+              type="submit"
               variant="primary"
               size="sm"
               loading={updateMutation.isPending}
               loadingText="Saving..."
-              onClick={() => void handleSaveEdit()}
             >
               Save
             </Button>
           </div>
-        </div>
+        </form>
       ) : (
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-secondary">
+              <Badge tone="neutral" size="sm" className="uppercase tracking-wide">
                 {DELIVERABLE_TYPE_LABELS[del.type]}
-              </span>
+              </Badge>
               <h3 className="font-display text-sm font-bold text-ink">
                 {del.title}
               </h3>
             </div>
             <p className="mt-1 text-xs text-ink-muted">
               {del.description || "No additional notes"} · Due{" "}
-              {formatShortDate(del.dueDate)}
+              <span className="font-mono tabular-nums text-ink-secondary">
+                {formatShortDate(del.dueDate)}
+              </span>
             </p>
           </div>
 
@@ -258,10 +392,9 @@ export function DeliverableCard({
             {isReviewer && isActiveDeal && del.status !== "live_verified" && (
               <Button
                 variant="secondary"
-                size="icon"
+                size="icon-sm"
                 aria-label={`Edit deliverable ${del.title}`}
                 onClick={startEdit}
-                className="min-h-9 min-w-9 rounded-lg p-1.5"
               >
                 <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
               </Button>
@@ -275,7 +408,7 @@ export function DeliverableCard({
           {del.draftUrl && (
             <ExternalLink
               href={del.draftUrl}
-              className="rounded-lg border border-border bg-surface-elevated px-2.5 py-1.5 text-ink-secondary hover:border-border-strong hover:text-ink hover:no-underline"
+              className="min-h-11 rounded-lg border border-border bg-surface-elevated px-3 py-1.5 text-ink-secondary hover:border-border-strong hover:text-ink hover:no-underline sm:min-h-9"
             >
               Draft Link
             </ExternalLink>
@@ -283,7 +416,7 @@ export function DeliverableCard({
           {del.liveUrl && (
             <ExternalLink
               href={del.liveUrl}
-              className="rounded-lg border border-verified-border bg-verified-soft px-2.5 py-1.5 text-verified hover:opacity-90 hover:no-underline"
+              className="min-h-11 rounded-lg border border-verified-border bg-verified-soft px-3 py-1.5 text-verified hover:opacity-90 hover:no-underline sm:min-h-9"
             >
               Live Proof
             </ExternalLink>
@@ -301,7 +434,14 @@ export function DeliverableCard({
       {isCreatorOwner &&
         isActiveDeal &&
         (del.status === "pending" || del.status === "revision_requested") && (
-          <div className="mt-3 space-y-2 border-t border-border pt-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!draftUrl.trim()) return;
+              void handleSubmitUrl("draft");
+            }}
+            className="mt-3 space-y-2 border-t border-border pt-3"
+          >
             <label
               htmlFor={`draft-url-${del.id}`}
               className="block text-xs font-semibold text-ink-secondary"
@@ -312,8 +452,9 @@ export function DeliverableCard({
             </label>
             {del.status === "revision_requested" && unresolvedCount > 0 && (
               <p className="text-xs font-medium text-warning">
-                Check off all {unresolvedCount} open revision note(s) above
-                before resubmitting.
+                Check off all {unresolvedCount} open revision{" "}
+                {unresolvedCount === 1 ? "note" : "notes"} above before
+                resubmitting.
               </p>
             )}
             <div className="flex flex-wrap gap-2">
@@ -326,14 +467,15 @@ export function DeliverableCard({
                 className="min-w-[220px] flex-1 py-2 text-xs"
               />
               <Button
+                type="submit"
                 variant="primary"
                 size="sm"
                 loading={pendingSubmitKind === "draft"}
                 loadingText="Submitting..."
                 disabled={
-                  del.status === "revision_requested" && unresolvedCount > 0
+                  !draftUrl.trim() ||
+                  (del.status === "revision_requested" && unresolvedCount > 0)
                 }
-                onClick={() => void handleSubmitUrl("draft")}
               >
                 <Send aria-hidden="true" className="h-3.5 w-3.5" />
                 {del.status === "revision_requested"
@@ -341,11 +483,18 @@ export function DeliverableCard({
                   : "Submit Draft"}
               </Button>
             </div>
-          </div>
+          </form>
         )}
 
       {isCreatorOwner && isActiveDeal && del.status === "approved" && (
-        <div className="mt-3 space-y-2 border-t border-border pt-3">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!liveUrl.trim()) return;
+            void handleSubmitUrl("live");
+          }}
+          className="mt-3 space-y-2 border-t border-border pt-3"
+        >
           <label
             htmlFor={`live-url-${del.id}`}
             className="block text-xs font-semibold text-verified"
@@ -362,17 +511,18 @@ export function DeliverableCard({
               className="min-w-[220px] flex-1 border-verified-border py-2 text-xs"
             />
             <Button
+              type="submit"
               variant="verified"
               size="sm"
+              disabled={!liveUrl.trim()}
               loading={pendingSubmitKind === "live"}
               loadingText="Saving..."
-              onClick={() => void handleSubmitUrl("live")}
             >
               <Send aria-hidden="true" className="h-3.5 w-3.5" />
               {del.liveUrl ? "Update Live URL" : "Submit Live Proof"}
             </Button>
           </div>
-        </div>
+        </form>
       )}
 
       {isReviewer && isActiveDeal && del.status === "in_review" && (
@@ -394,70 +544,44 @@ export function DeliverableCard({
           </div>
 
           <div className="rounded-xl border border-warning-border bg-warning-soft/75 p-3">
-            <p className="text-xs font-semibold text-warning">
-              Or Request Revision with Timestamped Note
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Input
-                aria-label="Revision timestamp"
-                placeholder="01:15"
-                value={noteTimestamp}
-                onChange={(e) => setNoteTimestamp(e.target.value)}
-                className="w-24 border-warning-border py-2 font-mono text-xs"
-              />
-              <Input
-                aria-label="Revision feedback comment"
-                placeholder="Describe the exact edit needed at this timestamp..."
-                value={noteComment}
-                onChange={(e) => setNoteComment(e.target.value)}
-                className="min-w-[200px] flex-1 border-warning-border py-2 text-xs"
-              />
-              <Button
-                variant="warning"
-                size="sm"
-                loading={pendingReviewAction === "request_revision"}
-                loadingText="Sending..."
-                onClick={() => void handleReviewAction("request_revision")}
-              >
-                <MessageSquarePlus aria-hidden="true" className="h-3.5 w-3.5" />
-                Request Revision
-              </Button>
-            </div>
+            <TimestampNoteForm
+              idPrefix={`revision-${del.id}`}
+              heading="Or Request Revision with Timestamped Note"
+              headingTone="warning"
+              timestamp={noteTimestamp}
+              comment={noteComment}
+              onTimestampChange={setNoteTimestamp}
+              onCommentChange={setNoteComment}
+              timestampPlaceholder="01:15"
+              placeholder="Describe the exact edit needed at this timestamp..."
+              submitLabel="Request Revision"
+              loadingText="Sending..."
+              loading={pendingReviewAction === "request_revision"}
+              buttonVariant="warning"
+              inputBorderClass="border-warning-border"
+              onSubmit={() => void handleReviewAction("request_revision")}
+            />
           </div>
         </div>
       )}
 
       {isReviewer && isActiveDeal && del.status === "revision_requested" && (
         <div className="mt-3 border-t border-border pt-3">
-          <p className="text-xs font-semibold text-ink-secondary">
-            Add Another Timestamped Note
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Input
-              aria-label="Additional note timestamp"
-              placeholder="02:30"
-              value={noteTimestamp}
-              onChange={(e) => setNoteTimestamp(e.target.value)}
-              className="w-24 py-2 font-mono text-xs"
-            />
-            <Input
-              aria-label="Additional note comment"
-              placeholder="Additional revision feedback..."
-              value={noteComment}
-              onChange={(e) => setNoteComment(e.target.value)}
-              className="min-w-[200px] flex-1 py-2 text-xs"
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={addNoteMutation.isPending}
-              loadingText="Adding..."
-              onClick={() => void handleAddExtraNote()}
-            >
-              <MessageSquarePlus aria-hidden="true" className="h-3.5 w-3.5" />
-              Add Note
-            </Button>
-          </div>
+          <TimestampNoteForm
+            idPrefix={`extra-note-${del.id}`}
+            heading="Add Another Timestamped Note"
+            timestamp={noteTimestamp}
+            comment={noteComment}
+            onTimestampChange={setNoteTimestamp}
+            onCommentChange={setNoteComment}
+            timestampPlaceholder="02:30"
+            placeholder="Additional revision feedback..."
+            submitLabel="Add Note"
+            loadingText="Adding..."
+            loading={addNoteMutation.isPending}
+            buttonVariant="secondary"
+            onSubmit={() => void handleAddExtraNote()}
+          />
         </div>
       )}
 

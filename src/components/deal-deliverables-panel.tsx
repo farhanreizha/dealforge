@@ -11,8 +11,10 @@ import type {
 } from "@/components/features/deliverables/types";
 import {
   AlertBanner,
+  Badge,
   Button,
   EmptyState,
+  ProgressBar,
   SectionHeader,
   SurfaceCard,
 } from "@/components/ui";
@@ -44,6 +46,14 @@ export function DealDeliverablesPanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const verifiedCount = deliverables.filter(
+    (d) => d.status === "live_verified"
+  ).length;
+  const unresolvedNotesCount = deliverables.reduce(
+    (acc, del) => acc + del.notes.filter((n) => !n.isResolved).length,
+    0
+  );
+
   function handleSuccess(message?: string) {
     setError(null);
     if (message) {
@@ -61,11 +71,21 @@ export function DealDeliverablesPanel({
     <SurfaceCard>
       <SectionHeader
         title={
-          <span className="inline-flex items-center gap-2">
+          <span className="inline-flex flex-wrap items-center gap-2">
             <Video aria-hidden="true" className="h-4 w-4 text-accent" />
-            Deliverables &amp; Timestamped Revision Notes ({deliverables.length})
+            <span>Deliverables &amp; Revision Notes</span>
+            <Badge tone="neutral" size="sm" mono>
+              {deliverables.length}
+            </Badge>
+            {unresolvedNotesCount > 0 && (
+              <Badge tone="warning" size="sm" mono>
+                {unresolvedNotesCount} open{" "}
+                {unresolvedNotesCount === 1 ? "note" : "notes"}
+              </Badge>
+            )}
           </span>
         }
+        subtitle="All deliverables must reach Live Verified to trigger Ready for Finance payout."
         action={
           isReviewer && isActive ? (
             <Button
@@ -91,6 +111,17 @@ export function DealDeliverablesPanel({
           ) : undefined
         }
       />
+
+      {deliverables.length > 0 && (
+        <ProgressBar
+          className="mt-4"
+          value={verifiedCount}
+          max={deliverables.length}
+          label="Live Verification Progress"
+          valueLabel={`${verifiedCount}/${deliverables.length} verified`}
+          tone={verifiedCount === deliverables.length ? "verified" : "accent"}
+        />
+      )}
 
       {error && (
         <AlertBanner tone="danger" className="mt-3">
