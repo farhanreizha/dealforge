@@ -36,6 +36,11 @@ export interface PdfDocumentPayload {
   payoutStatus?: string | null;
   paidAt?: string | null;
   proofUrl?: string | null;
+  payoutAmounts?: {
+    grossAmount: number;
+    taxAmount: number;
+    netAmount: number;
+  } | null;
 }
 
 const styles = StyleSheet.create({
@@ -208,7 +213,7 @@ function DealForgePdfDocument({
   qrDataUrl: string;
 }) {
   const isMou = data.docType === "mou";
-  const calc = calculatePayout(data.agreedAmount);
+  const calc = data.payoutAmounts ?? calculatePayout(data.agreedAmount);
   const displayAmount = isMou ? calc.grossAmount : calc.netAmount;
 
   return (

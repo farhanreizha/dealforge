@@ -6,16 +6,11 @@ import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { DealStatusBadge } from "@/components/status-badge";
 import { VerifyDocumentActions } from "@/components/verify-document-actions";
 import { VerifyShellHeader } from "@/components/verify-shell-header";
-import {
-  formatCampaignDisplay,
-  formatCreatorDisplay,
-  formatVerificationDate,
-  getDocumentTypeLabel,
-  resolveVerificationFinancials,
-} from "@/modules/documents/verification";
-import { getDocumentByVerifyHash } from "@/server/services/dashboard-data";
+import { documentModule } from "@/modules/documents";
 
-const getVerifiedDocument = cache(getDocumentByVerifyHash);
+const getVerifiedDocument = cache((hash: string) =>
+  documentModule.verifyByHash(hash)
+);
 
 export async function generateMetadata({
   params,
@@ -36,7 +31,7 @@ export async function generateMetadata({
 
   return {
     title: `Verify ${doc.docNumber} · DealForge Registry`,
-    description: `Public authenticity record for ${getDocumentTypeLabel(doc.docType)} ${doc.docNumber}.`,
+    description: `Public authenticity record for ${doc.docTypeLabel} ${doc.docNumber}.`,
     robots: { index: false, follow: false },
   };
 }
@@ -49,20 +44,18 @@ export default async function PublicDocumentVerifyPage({
   const { hash } = await params;
   const doc = await getVerifiedDocument(hash);
 
-  if (!doc || !doc.deal) {
+  if (!doc) {
     notFound();
   }
 
-  const isRejected = doc.deal.status === "rejected";
-  const docTypeLabel = getDocumentTypeLabel(doc.docType);
-  const issuedAtFormatted = formatVerificationDate(doc.issuedAt);
-  const campaignDisplay = formatCampaignDisplay(doc.deal.campaign);
-  const creatorDisplay = formatCreatorDisplay(doc.deal.creator);
-  const financials = resolveVerificationFinancials({
-    docType: doc.docType,
-    agreedAmount: doc.deal.agreedAmount,
-    payout: doc.deal.payout,
-  });
+  const {
+    isRejected,
+    docTypeLabel,
+    issuedAtFormatted,
+    campaignDisplay,
+    creatorDisplay,
+    financials,
+  } = doc;
 
   return (
     <div className="min-h-screen bg-surface text-ink print:bg-white">

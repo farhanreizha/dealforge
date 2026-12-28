@@ -7,11 +7,8 @@ import {
 } from "@/modules/deals/schemas";
 import { canTransitionDeal } from "@/modules/deals/state-machine";
 import { canViewDeal } from "@/modules/deals/visibility";
-import {
-  generateDealCode,
-  generateDocumentNumber,
-  generateVerifyHash,
-} from "@/modules/documents/numbering";
+import { issueDocumentInTx } from "@/modules/documents";
+import { generateDealCode } from "@/modules/documents/numbering";
 import type { SessionUser } from "@/server/auth/session";
 import type { DealForgeDb } from "@/server/db";
 import {
@@ -19,7 +16,7 @@ import {
   campaigns,
   creatorProfiles,
   deals,
-  documents,
+  type documents,
 } from "@/server/db/schema";
 
 export type DealRecord = typeof deals.$inferSelect;
@@ -397,31 +394,16 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
               .where(eq(campaigns.id, campaign.id));
           }
 
-          const [docCountRow] = await tx
-            .select({ count: sql<number>`count(*)` })
-            .from(documents)
-            .where(eq(documents.docType, "mou"));
-          const nextSeq = Number(docCountRow?.count ?? 0) + 1;
-
-          const docNumber = generateDocumentNumber("mou", nextSeq, nowDate);
-          const verifyHash = generateVerifyHash("mou");
-
-          const [createdDoc] = await tx
-            .insert(documents)
-            .values({
-              id: `doc_${crypto.randomUUID().slice(0, 8)}`,
-              dealId: existing.id,
-              docType: "mou",
-              docNumber,
-              verifyHash,
-              metadataJson: JSON.stringify({
-                signedByBrand: actor.name,
-                agreedAmount: finalAmount,
-                dealCode: existing.code,
-              }),
-              issuedAt: nowIso,
-            })
-            .returning();
+          const { document: createdDoc } = await issueDocumentInTx(tx, {
+            dealId: existing.id,
+            docType: "mou",
+            metadata: {
+              signedByBrand: actor.name,
+              agreedAmount: finalAmount,
+              dealCode: existing.code,
+            },
+            issuedAt: nowDate,
+          });
 
           issuedDocument = createdDoc;
 
@@ -430,11 +412,11 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
             dealId: existing.id,
             actorId: actor.id,
             action: "DEAL_LOCKED_MOU_ISSUED",
-            summary: `Brand Admin locked deal and automatically issued MoU ${docNumber} (verify: ${verifyHash}).`,
+            summary: `Brand Admin locked deal and automatically issued MoU ${createdDoc.docNumber} (verify: ${createdDoc.verifyHash}).`,
             payloadJson: JSON.stringify({
               agreedAmount: finalAmount,
-              docNumber,
-              verifyHash,
+              docNumber: createdDoc.docNumber,
+              verifyHash: createdDoc.verifyHash,
             }),
             createdAt: nowIso,
           });
