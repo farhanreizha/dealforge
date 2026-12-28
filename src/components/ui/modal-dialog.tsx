@@ -18,6 +18,8 @@ export interface ModalDialogProps {
   disableClose?: boolean;
   describedById?: string;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
+  bodyClassName?: string;
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -37,11 +39,20 @@ export function ModalDialog({
   disableClose = false,
   describedById,
   initialFocusRef,
+  bodyClassName,
+  footer,
   children,
 }: ModalDialogProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const disableCloseRef = useRef(disableClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    disableCloseRef.current = disableClose;
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -64,9 +75,9 @@ export function ModalDialog({
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        if (!disableClose) {
+        if (!disableCloseRef.current) {
           e.preventDefault();
-          onClose();
+          onCloseRef.current();
         }
         return;
       }
@@ -93,7 +104,7 @@ export function ModalDialog({
       document.removeEventListener("keydown", handleKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, onClose, disableClose, initialFocusRef]);
+  }, [open, initialFocusRef]);
 
   if (!open) return null;
 
@@ -145,9 +156,20 @@ export function ModalDialog({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+        <div
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6",
+            bodyClassName
+          )}
+        >
           {children}
         </div>
+
+        {footer && (
+          <div className="shrink-0 border-t border-border bg-surface px-5 py-3.5 sm:px-6">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

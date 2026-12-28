@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Wallet } from "lucide-react";
 import { AnalyticsCharts } from "@/components/analytics-charts";
 import { DashboardShell } from "@/components/dashboard-shell";
@@ -6,6 +7,12 @@ import { StatCard } from "@/components/ui";
 import { formatIDR, terbilangIDR } from "@/lib/format";
 import { buildFinanceWorkspace, workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
+
+export const metadata: Metadata = {
+  title: "Finance & Payouts — DealForge",
+  description:
+    "Issue QR-verifiable invoices with 2.5% PPh withholding, confirm creator payouts, monitor campaign budgets, and export Excel reports.",
+};
 
 export default async function FinanceDashboardPage() {
   const user = await requireSessionUser(["finance"]);

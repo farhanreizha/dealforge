@@ -1,3 +1,5 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Clock, Download, FileCheck2, ShieldCheck } from "lucide-react";
@@ -20,7 +22,36 @@ import {
   resolveDealPayoutSummary,
   workspaceQueries,
 } from "@/modules/workspace";
-import { requireSessionUser } from "@/server/auth/session";
+import { getSessionUser, requireSessionUser } from "@/server/auth/session";
+
+const loadDealRoom = cache(async (id: string) => {
+  const user = await getSessionUser();
+  if (!user) return null;
+  // Draft Privacy and ownership are enforced inside the workspace module.
+  return workspaceQueries.getDealRoom(user, id);
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const deal = await loadDealRoom(id);
+
+  if (!deal) {
+    return {
+      title: "Deal Room — DealForge",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  return {
+    title: `${deal.code} — ${deal.title} | DealForge`,
+    description: `${deal.campaign?.brandName ?? "Brand"} sponsorship Deal Room for ${deal.code}.`,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function DealRoomPage({
   params,
@@ -29,8 +60,7 @@ export default async function DealRoomPage({
 }) {
   const user = await requireSessionUser();
   const { id } = await params;
-  // Draft Privacy and ownership are enforced inside the workspace module.
-  const deal = await workspaceQueries.getDealRoom(user, id);
+  const deal = await loadDealRoom(id);
   if (!deal) {
     notFound();
   }

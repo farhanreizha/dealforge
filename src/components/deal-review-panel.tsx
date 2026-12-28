@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -10,6 +10,19 @@ import {
   Send,
   XCircle,
 } from "lucide-react";
+import {
+  AlertBanner,
+  Button,
+  FormField,
+  Input,
+  SurfaceCard,
+  Textarea,
+} from "@/components/ui";
+import {
+  useReviewDealMutation,
+  useRevisePitchMutation,
+} from "@/hooks/use-deal-mutations";
+import { extractErrorMessage, extractFieldErrors } from "@/lib/client-api";
 import type { DealStatus, UserRole } from "@/server/db/schema";
 
 interface Props {
@@ -34,19 +47,27 @@ export function DealReviewPanel({
   isCreatorOwner,
 }: Props) {
   const router = useRouter();
+  const reviseMutation = useRevisePitchMutation();
+  const reviewMutation = useReviewDealMutation();
 
-  // Creator edit state (draft / returned)
   const [title, setTitle] = useState(initialTitle);
   const [pitchSummary, setPitchSummary] = useState(initialSummary);
   const [agreedAmount, setAgreedAmount] = useState(String(initialAmount));
 
-  // Reviewer state (submitted)
   const [reviewReason, setReviewReason] = useState("");
   const [lockAmount, setLockAmount] = useState(String(initialAmount));
 
-  const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState<string | null>(null);
+
+  // Resync controlled inputs when server props refresh after mutations or navigation
+  useEffect(() => {
+    setTitle(initialTitle);
+    setPitchSummary(initialSummary);
+    setAgreedAmount(String(initialAmount));
+    setLockAmount(String(initialAmount));
+  }, [dealId, initialTitle, initialSummary, initialAmount]);
 
   const canCreatorEdit =
     isCreatorOwner &&
@@ -59,87 +80,53 @@ export function DealReviewPanel({
 
   const canLockDeal = status === "submitted" && userRole === "brand_admin";
 
-  if (!canCreatorEdit && !canReview) {
-    return returnReason && status === "returned" ? (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-        <p className="flex items-center gap-1.5 font-semibold">
-          <AlertCircle className="h-4 w-4 text-amber-600" />
-          Returned for Revision
-        </p>
-        <p className="mt-1">{returnReason}</p>
-      </div>
-    ) : null;
-  }
+  const isBusy = reviseMutation.isPending || reviewMutation.isPending;
+  const pendingCreatorMode = reviseMutation.isPending
+    ? (reviseMutation.variables?.mode ?? null)
+    : null;
+  const pendingReviewDecision = reviewMutation.isPending
+    ? (reviewMutation.variables?.decision ?? null)
+    : null;
 
   async function handleCreatorSave(mode: "draft" | "submitted") {
-    setBusyAction(mode);
     setError(null);
+    setFieldErrors({});
     setSuccess(null);
     try {
-      const res = await fetch(`/api/deals/${dealId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode,
-          title,
-          pitchSummary,
-          agreedAmount: Number(agreedAmount) || 0,
-        }),
+      await reviseMutation.mutateAsync({
+        dealId,
+        mode,
+        title,
+        pitchSummary,
+        agreedAmount: Number(agreedAmount) || 0,
       });
-      const data = (await res.json()) as {
-        error?: string;
-        details?: Record<string, string[]>;
-      };
-      if (!res.ok) {
-        const firstDetail = data.details
-          ? Object.values(data.details).flat()[0]
-          : null;
-        setError(firstDetail ?? data.error ?? "Failed to update pitch");
-        return;
-      }
       setSuccess(
         mode === "submitted"
           ? "Pitch submitted with refreshed Media Kit snapshot."
           : "Draft saved."
       );
       router.refresh();
-    } catch {
-      setError("Network error while updating pitch");
-    } finally {
-      setBusyAction(null);
+    } catch (err) {
+      setError(extractErrorMessage(err, "Failed to update pitch."));
+      setFieldErrors(extractFieldErrors(err));
     }
   }
 
   async function handleReview(decision: "returned" | "rejected" | "active") {
-    setBusyAction(decision);
     setError(null);
+    setFieldErrors({});
     setSuccess(null);
 
     try {
-      const payload =
-        decision === "active"
-          ? { decision, agreedAmount: Number(lockAmount) || initialAmount }
-          : { decision, returnReason: reviewReason };
-
-      const res = await fetch(`/api/deals/${dealId}/review`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+      const data = await reviewMutation.mutateAsync({
+        dealId,
+        decision,
+        agreedAmount:
+          decision === "active"
+            ? Number(lockAmount) || initialAmount
+            : undefined,
+        returnReason: decision === "active" ? undefined : reviewReason,
       });
-
-      const data = (await res.json()) as {
-        error?: string;
-        details?: Record<string, string[]>;
-        document?: { docNumber: string } | null;
-      };
-
-      if (!res.ok) {
-        const firstDetail = data.details
-          ? Object.values(data.details).flat()[0]
-          : null;
-        setError(firstDetail ?? data.error ?? "Review action failed");
-        return;
-      }
 
       if (decision === "active") {
         setSuccess(
@@ -153,110 +140,140 @@ export function DealReviewPanel({
         setSuccess("Pitch marked as rejected.");
       }
       router.refresh();
-    } catch {
-      setError("Network error while submitting review");
-    } finally {
-      setBusyAction(null);
+    } catch (err) {
+      setError(extractErrorMessage(err, "Review action failed."));
+      setFieldErrors(extractFieldErrors(err));
     }
   }
 
+  if (!canCreatorEdit && !canReview) {
+    const showReturnNotice = Boolean(returnReason && status === "returned");
+    if (!success && !showReturnNotice) {
+      return null;
+    }
+
+    return (
+      <div className="space-y-3">
+        {success && <AlertBanner tone="verified">{success}</AlertBanner>}
+        {showReturnNotice && (
+          <AlertBanner tone="warning">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Returned for Revision
+            </p>
+            <p className="mt-1 font-normal">{returnReason}</p>
+          </AlertBanner>
+        )}
+      </div>
+    );
+  }
+
   return (
-    <section className="rounded-2xl border border-indigo-200 bg-white p-5 shadow-sm">
+    <SurfaceCard className="border-accent/30 shadow-sm">
       {error && (
-        <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+        <AlertBanner tone="danger" className="mb-4">
           {error}
-        </div>
+        </AlertBanner>
       )}
       {success && (
-        <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+        <AlertBanner tone="verified" className="mb-4">
           {success}
-        </div>
+        </AlertBanner>
       )}
 
       {canCreatorEdit && (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
+            <h2 className="font-display text-base font-bold text-ink">
               {status === "returned"
                 ? "Revise & Resubmit Pitch"
                 : "Edit Draft Pitch"}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-ink-muted">
               Update your proposal details and submit when ready for review.
             </p>
           </div>
 
           {returnReason && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <AlertBanner tone="warning">
               <p className="flex items-center gap-1.5 font-semibold">
-                <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
-                Reviewer Feedback:
+                <AlertCircle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                Reviewer Feedback
               </p>
-              <p className="mt-1">{returnReason}</p>
-            </div>
+              <p className="mt-1 font-normal">{returnReason}</p>
+            </AlertBanner>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-slate-700">
-                Pitch Title
-              </label>
-              <input
+            <FormField
+              id="deal-edit-title"
+              label="Pitch Title"
+              required
+              error={fieldErrors.title}
+            >
+              <Input
+                id="deal-edit-title"
+                hasError={Boolean(fieldErrors.title)}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700">
-                Proposed Value (IDR)
-              </label>
-              <input
+            </FormField>
+
+            <FormField
+              id="deal-edit-amount"
+              label="Proposed Value (IDR)"
+              required
+              error={fieldErrors.agreedAmount}
+            >
+              <Input
+                id="deal-edit-amount"
                 type="number"
                 min={0}
-                step={500000}
+                step={500_000}
+                hasError={Boolean(fieldErrors.agreedAmount)}
                 value={agreedAmount}
                 onChange={(e) => setAgreedAmount(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                className="font-mono tabular-nums"
               />
-            </div>
+            </FormField>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Pitch Summary
-            </label>
-            <textarea
+          <FormField
+            id="deal-edit-summary"
+            label="Pitch Summary"
+            required
+            error={fieldErrors.pitchSummary}
+          >
+            <Textarea
+              id="deal-edit-summary"
               rows={3}
+              hasError={Boolean(fieldErrors.pitchSummary)}
               value={pitchSummary}
               onChange={(e) => setPitchSummary(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
             />
-          </div>
+          </FormField>
 
           <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              disabled={busyAction !== null}
-              onClick={() => handleCreatorSave("draft")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            <Button
+              variant="secondary"
+              disabled={isBusy}
+              loading={pendingCreatorMode === "draft"}
+              loadingText="Saving..."
+              onClick={() => void handleCreatorSave("draft")}
             >
-              <Save className="h-3.5 w-3.5" />
-              {busyAction === "draft" ? "Saving..." : "Save Changes"}
-            </button>
-            <button
-              type="button"
-              disabled={busyAction !== null}
-              onClick={() => handleCreatorSave("submitted")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              <Save aria-hidden="true" className="h-3.5 w-3.5" />
+              Save Changes
+            </Button>
+            <Button
+              variant="primary"
+              disabled={isBusy}
+              loading={pendingCreatorMode === "submitted"}
+              loadingText="Submitting..."
+              onClick={() => void handleCreatorSave("submitted")}
             >
-              <Send className="h-3.5 w-3.5" />
-              {busyAction === "submitted"
-                ? "Submitting..."
-                : status === "returned"
-                  ? "Resubmit Pitch"
-                  : "Submit Pitch"}
-            </button>
+              <Send aria-hidden="true" className="h-3.5 w-3.5" />
+              {status === "returned" ? "Resubmit Pitch" : "Submit Pitch"}
+            </Button>
           </div>
         </div>
       )}
@@ -264,82 +281,91 @@ export function DealReviewPanel({
       {canReview && (
         <div className="space-y-4">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              Pitch Review & Negotiation
+            <h2 className="font-display text-base font-bold text-ink">
+              Pitch Review &amp; Negotiation
             </h2>
-            <p className="text-xs text-slate-500">
-              Return this pitch for creator revision, reject it, or lock the deal to
-              automatically issue a verifiable MoU.
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Return this pitch for creator revision, reject it, or lock the
+              deal to automatically issue a verifiable MoU.
             </p>
           </div>
 
           {canLockDeal && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+            <div className="rounded-xl border border-verified-border bg-verified-soft/70 p-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="flex-1 min-w-[200px]">
-                  <label className="block text-xs font-semibold text-emerald-900">
-                    Final Agreed Value (IDR)
-                  </label>
-                  <input
+                <FormField
+                  id="deal-lock-amount"
+                  label="Final Agreed Value (IDR)"
+                  error={fieldErrors.agreedAmount}
+                  className="min-w-[200px] flex-1"
+                >
+                  <Input
+                    id="deal-lock-amount"
                     type="number"
-                    min={100000}
-                    step={500000}
+                    min={100_000}
+                    step={500_000}
+                    hasError={Boolean(fieldErrors.agreedAmount)}
                     value={lockAmount}
                     onChange={(e) => setLockAmount(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                    className="border-verified-border font-mono tabular-nums"
                   />
-                </div>
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => handleReview("active")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+                </FormField>
+                <Button
+                  variant="verified"
+                  disabled={isBusy}
+                  loading={pendingReviewDecision === "active"}
+                  loadingText="Locking Deal..."
+                  onClick={() => void handleReview("active")}
                 >
-                  <Lock className="h-3.5 w-3.5" />
-                  {busyAction === "active"
-                    ? "Locking Deal..."
-                    : "Approve & Lock Deal (Issue MoU)"}
-                </button>
+                  <Lock aria-hidden="true" className="h-3.5 w-3.5" />
+                  Approve &amp; Lock Deal (Issue MoU)
+                </Button>
               </div>
             </div>
           )}
 
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-slate-700">
-              Revision / Rejection Note (required when returning to creator)
-            </label>
-            <textarea
-              rows={2}
-              placeholder="e.g., Please revise proposed rate to Rp15,000,000 and add 1 Instagram Story deliverable."
-              value={reviewReason}
-              onChange={(e) => setReviewReason(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-            />
+          <div className="space-y-3">
+            <FormField
+              id="deal-review-reason"
+              label="Revision / Rejection Note"
+              hint="Required when returning a pitch to the creator."
+              error={fieldErrors.returnReason}
+            >
+              <Textarea
+                id="deal-review-reason"
+                rows={2}
+                placeholder="e.g., Please revise proposed rate to Rp15,000,000 and add 1 Instagram Story deliverable."
+                hasError={Boolean(fieldErrors.returnReason)}
+                value={reviewReason}
+                onChange={(e) => setReviewReason(e.target.value)}
+              />
+            </FormField>
+
             <div className="flex flex-wrap justify-end gap-2">
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() => handleReview("returned")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+              <Button
+                variant="warning"
+                disabled={isBusy}
+                loading={pendingReviewDecision === "returned"}
+                loadingText="Returning..."
+                onClick={() => void handleReview("returned")}
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {busyAction === "returned"
-                  ? "Returning..."
-                  : "Return for Revision"}
-              </button>
-              <button
-                type="button"
-                disabled={busyAction !== null}
-                onClick={() => handleReview("rejected")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+                Return for Revision
+              </Button>
+              <Button
+                variant="danger"
+                disabled={isBusy}
+                loading={pendingReviewDecision === "rejected"}
+                loadingText="Rejecting..."
+                onClick={() => void handleReview("rejected")}
               >
-                <XCircle className="h-3.5 w-3.5" />
-                {busyAction === "rejected" ? "Rejecting..." : "Reject Pitch"}
-              </button>
+                <XCircle aria-hidden="true" className="h-3.5 w-3.5" />
+                Reject Pitch
+              </Button>
             </div>
           </div>
         </div>
       )}
-    </section>
+    </SurfaceCard>
   );
 }

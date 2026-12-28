@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -18,6 +19,12 @@ import { formatIDR, formatShortDate } from "@/lib/format";
 import { DELIVERABLE_TYPE_LABELS } from "@/lib/labels";
 import { buildManagerWorkspace, workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
+
+export const metadata: Metadata = {
+  title: "Review Queue — DealForge",
+  description:
+    "Review incoming creator pitches, pin timestamped revision notes to video drafts, and verify live sponsorship deliverables.",
+};
 
 export default async function ManagerDashboardPage() {
   const user = await requireSessionUser(["campaign_manager"]);
