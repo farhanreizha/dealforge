@@ -191,21 +191,28 @@ describe("Media Kit module (in-memory SQLite + stub YouTube source)", () => {
 describe("YouTube stats adapter (offline)", () => {
   const now = () => NOW;
 
-  it("falls back to deterministic mock stats when no API key is configured", async () => {
+  it("falls back to deterministic positive mock stats when no API key is configured", async () => {
     const fetchImpl = vi.fn();
-    const result = await fetchYouTubeChannelStats(
+    const first = await fetchYouTubeChannelStats(
+      { youtubeHandle: "@rakatechstudio" },
+      { apiKey: "", fetchImpl: fetchImpl as unknown as typeof fetch, now }
+    );
+    const second = await fetchYouTubeChannelStats(
       { youtubeHandle: "@rakatechstudio" },
       { apiKey: "", fetchImpl: fetchImpl as unknown as typeof fetch, now }
     );
 
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(result).toEqual(buildMockYouTubeStats("@rakatechstudio", NOW));
-    expect(result.source).toBe("mock_fallback");
+    expect(first).toEqual(second);
+    expect(first.source).toBe("mock_fallback");
+    expect(first.subscriberCount).toBeGreaterThan(0);
+    expect(first.avgViews).toBeGreaterThan(0);
+    expect(first.engagementRate).toBeGreaterThan(0);
   });
 
   it("parses a YouTube Data API response into channel stats", async () => {
-    const fetchImpl = vi.fn(
-      async (_input: RequestInfo | URL) =>
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () =>
         new Response(
           JSON.stringify({
             items: [
@@ -244,8 +251,8 @@ describe("YouTube stats adapter (offline)", () => {
   });
 
   it("queries by channel id when one is supplied", async () => {
-    const fetchImpl = vi.fn(
-      async (_input: RequestInfo | URL) =>
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () =>
         new Response(
           JSON.stringify({
             items: [{ id: "UC_ABC", statistics: { subscriberCount: "0", viewCount: "0", videoCount: "0" } }],

@@ -304,4 +304,47 @@ describe("Finance module (in-memory SQLite)", () => {
     expect(budgets.getRow(2).getCell(8).value).toBe(125); // Utilization %
     expect(budgets.getRow(2).getCell(9).value).toBe(5_000_000); // Overrun
   });
+
+  it("creates missing payout rows on issueInvoice/confirmPayout, reuses pre-issued invoices, and stays idempotent on paid deals", async () => {
+    const mod = createFinanceModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Remove the pre-seeded payout row so issueInvoice must create it
+    await ctx.db.delete(payouts).where(eq(payouts.dealId, "deal_ready"));
+
+    const issued = await mod.issueInvoice(FINANCE, "deal_ready");
+    expect(issued.ok).toBe(true);
+    if (!issued.ok) return;
+    expect(issued.data.payout).toMatchObject({
+      dealId: "deal_ready",
+      grossAmount: 10_000_000,
+      taxAmount: 250_000,
+      netAmount: 9_750_000,
+      status: "invoiced",
+    });
+
+    // Confirm payout without optional notes -> reuses the pre-issued invoice
+    const settled = await mod.confirmPayout(FINANCE, "deal_ready", {
+      proofUrl: "https://bank.example/receipt/no-notes",
+    });
+    expect(settled.ok).toBe(true);
+    if (!settled.ok) return;
+    expect(settled.data.document.id).toBe(issued.data.document.id);
+    expect(settled.data.deal.status).toBe("paid");
+
+    // Re-calling issueInvoice on an already-paid deal is idempotent and writes no extra audit log
+    const afterPaid = await mod.issueInvoice(FINANCE, "deal_ready");
+    expect(afterPaid.ok).toBe(true);
+    if (!afterPaid.ok) return;
+    expect(afterPaid.data.document.id).toBe(issued.data.document.id);
+    expect(afterPaid.data.payout.status).toBe("paid");
+
+    const logs = await ctx.db
+      .select()
+      .from(activityLogs)
+      .where(eq(activityLogs.dealId, "deal_ready"));
+    expect(logs.map((l) => l.action)).toEqual([
+      "INVOICE_ISSUED",
+      "PAYOUT_CONFIRMED",
+    ]);
+  });
 });

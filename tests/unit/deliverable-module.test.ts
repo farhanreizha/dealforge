@@ -445,4 +445,84 @@ describe("Deliverable module (in-memory SQLite)", () => {
       payoutId: existingPayoutId,
     });
   });
+
+  it("validates calendar due dates, http/https draft URLs, HH:MM:SS timestamps, comment lengths, and note state guards", async () => {
+    const mod = createDeliverableModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Invalid date formats and impossible calendar dates rejected
+    expect(
+      await mod.createDeliverable(MANAGER, "deal_active", {
+        type: "youtube_video",
+        title: "Bad Date Deliverable",
+        dueDate: "31-12-2026",
+      })
+    ).toMatchObject({ ok: false, code: "VALIDATION_ERROR" });
+    expect(
+      await mod.createDeliverable(MANAGER, "deal_active", {
+        type: "youtube_video",
+        title: "Impossible Date Deliverable",
+        dueDate: "2026-02-31",
+      })
+    ).toMatchObject({ ok: false, code: "VALIDATION_ERROR" });
+
+    const created = await mod.createDeliverable(MANAGER, "deal_active", {
+      type: "youtube_video",
+      title: "Validation Edge Deliverable",
+      dueDate: "2026-07-10",
+    });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const delId = created.data.deliverable.id;
+
+    // Adding a revision note while pending is blocked
+    expect(
+      await mod.addRevisionNote(MANAGER, delId, {
+        timestampRef: "00:10",
+        comment: "Cannot comment before draft exists.",
+      })
+    ).toMatchObject({ ok: false, code: "CONFLICT" });
+
+    // Unsafe URL schemes rejected; http:// accepted
+    for (const badUrl of [
+      "javascript:alert(1)",
+      "data:text/html,<h1>x</h1>",
+      "not-a-url",
+    ]) {
+      expect(
+        await mod.submitDeliverableUrl(CREATOR, delId, {
+          kind: "draft",
+          draftUrl: badUrl,
+        })
+      ).toMatchObject({ ok: false, code: "VALIDATION_ERROR" });
+    }
+    expect(
+      await mod.submitDeliverableUrl(CREATOR, delId, {
+        kind: "draft",
+        draftUrl: "http://example.com/draft.mp4",
+      })
+    ).toMatchObject({ ok: true });
+
+    // Invalid timestamps and short comments rejected; HH:MM:SS accepted
+    expect(
+      await mod.reviewDeliverable(MANAGER, delId, {
+        action: "request_revision",
+        timestampRef: "1m15s",
+        comment: "Valid length comment here.",
+      })
+    ).toMatchObject({ ok: false, code: "VALIDATION_ERROR" });
+    expect(
+      await mod.reviewDeliverable(MANAGER, delId, {
+        action: "request_revision",
+        timestampRef: "01:15",
+        comment: "Fix",
+      })
+    ).toMatchObject({ ok: false, code: "VALIDATION_ERROR" });
+    expect(
+      await mod.reviewDeliverable(MANAGER, delId, {
+        action: "request_revision",
+        timestampRef: "1:02:45",
+        comment: "Please tighten the outro callout.",
+      })
+    ).toMatchObject({ ok: true });
+  });
 });

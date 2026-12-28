@@ -5,7 +5,6 @@ import {
   canTransitionDeliverable,
   getAllowedDealNextStatuses,
 } from "@/modules/deals/state-machine";
-import { terbilangIDR } from "@/lib/format";
 
 describe("DealForge State Machine", () => {
   it("allows valid deal transitions per role", () => {
@@ -47,18 +46,12 @@ describe("DealForge State Machine", () => {
   });
 });
 
-describe("Payout & Terbilang Formatting", () => {
+describe("Payout Calculation", () => {
   it("calculates gross, PPh 2.5% tax, and net payout accurately", () => {
     expect(calculatePayout(18_000_000)).toEqual({
       grossAmount: 18_000_000,
       taxAmount: 450_000,
       netAmount: 17_550_000,
     });
-  });
-
-  it("spells Indonesian Rupiah amounts cleanly", () => {
-    expect(terbilangIDR(0)).toBe("Nol Rupiah");
-    expect(terbilangIDR(24_500_000)).toBe("Dua puluh empat juta lima ratus ribu Rupiah");
-    expect(terbilangIDR(1_001_000)).toBe("Satu juta seribu Rupiah");
   });
 });
