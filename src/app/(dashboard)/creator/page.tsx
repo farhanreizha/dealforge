@@ -10,12 +10,8 @@ import {
   getDealAttentionMeta,
   parseRateCard,
 } from "@/modules/creator/workspace";
+import { workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
-import {
-  getAllCampaigns,
-  getAllDealsWithContext,
-  getCreatorMediaKit,
-} from "@/server/services/dashboard-data";
 
 export const metadata: Metadata = {
   title: "Creator Workspace — DealForge",
@@ -25,13 +21,11 @@ export const metadata: Metadata = {
 
 export default async function CreatorDashboardPage() {
   const user = await requireSessionUser(["creator"]);
-  const [profile, allDeals, allCampaigns] = await Promise.all([
-    getCreatorMediaKit(user.id),
-    getAllDealsWithContext(user),
-    getAllCampaigns(),
+  const [profile, myDeals, allCampaigns] = await Promise.all([
+    workspaceQueries.getCreatorMediaKit(user),
+    workspaceQueries.listVisibleDeals(user),
+    workspaceQueries.listCampaigns(),
   ]);
-
-  const myDeals = allDeals.filter((d) => d.creatorId === user.id);
 
   const dealCards: CreatorDealCardItem[] = myDeals.map((deal) => ({
     id: deal.id,

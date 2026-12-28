@@ -3,12 +3,12 @@ import { ArrowUpRight, CheckCircle2, Clock, MessageSquareWarning } from "lucide-
 import { DashboardShell } from "@/components/dashboard-shell";
 import { DealStatusBadge, DeliverableStatusBadge } from "@/components/status-badge";
 import { formatIDR } from "@/lib/format";
+import { workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
-import { getAllDealsWithContext } from "@/server/services/dashboard-data";
 
 export default async function ManagerDashboardPage() {
   const user = await requireSessionUser(["campaign_manager"]);
-  const deals = await getAllDealsWithContext(user);
+  const deals = await workspaceQueries.listVisibleDeals(user);
 
   const submittedCount = deals.filter((d) => d.status === "submitted").length;
   const activeCount = deals.filter((d) => d.status === "active").length;

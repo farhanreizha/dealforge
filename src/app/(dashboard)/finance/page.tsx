@@ -11,17 +11,14 @@ import {
   buildDealFunnelData,
 } from "@/modules/analytics/metrics";
 import { calculatePayout } from "@/modules/deals/state-machine";
+import { workspaceQueries } from "@/modules/workspace";
 import { requireSessionUser } from "@/server/auth/session";
-import {
-  getAllCampaigns,
-  getAllDealsWithContext,
-} from "@/server/services/dashboard-data";
 
 export default async function FinanceDashboardPage() {
   const user = await requireSessionUser(["finance"]);
   const [deals, campaigns] = await Promise.all([
-    getAllDealsWithContext(user),
-    getAllCampaigns(),
+    workspaceQueries.listVisibleDeals(user),
+    workspaceQueries.listCampaigns(),
   ]);
 
   const financeDeals: FinanceDealItem[] = deals
