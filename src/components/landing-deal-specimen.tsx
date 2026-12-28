@@ -151,10 +151,11 @@ export function LandingDealSpecimen() {
         </div>
 
         <div
+          key={activeRole}
           id={`specimen-panel-${activeRole}`}
           role="tabpanel"
           aria-labelledby={`specimen-tab-${activeRole}`}
-          className="divide-y divide-border"
+          className="df-panel-enter divide-y divide-border"
         >
           {activeRole === "creator" && (
             <>

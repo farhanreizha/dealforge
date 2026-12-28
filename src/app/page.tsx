@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Lock, ShieldCheck } from "lucide-react";
 import { LandingDealSpecimen } from "@/components/landing-deal-specimen";
 import { LandingRoleLaunchpad } from "@/components/landing-role-launchpad";
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { DEMO_PAYOUT_SPECIMEN, DEMO_VERIFY_PATH } from "@/lib/demo-constants";
 import { formatIDR } from "@/lib/format";
 
@@ -100,38 +101,43 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14 lg:pb-24 lg:pt-20">
           <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
             <div className="max-w-xl">
-              <h1 className="font-display text-balance text-4xl font-bold leading-[1.06] tracking-[-0.03em] text-ink sm:text-5xl">
-                One deal room from creator pitch to verified payout.
-              </h1>
-              <p className="mt-5 max-w-[56ch] text-pretty text-base leading-relaxed text-ink-secondary sm:text-lg">
-                DealForge replaces scattered DMs, brief docs, video folders, and invoice
-                spreadsheets with one role-gated workflow: frozen Media Kit snapshots,
-                timestamped draft revisions, QR-verifiable MoUs, and milestone-gated IDR payouts.
-              </p>
+              <div className="df-load-enter">
+                <h1 className="font-display text-balance text-4xl font-bold leading-[1.06] tracking-[-0.03em] text-ink sm:text-5xl">
+                  One deal room from creator pitch to verified payout.
+                </h1>
+                <p className="mt-5 max-w-[56ch] text-pretty text-base leading-relaxed text-ink-secondary sm:text-lg">
+                  DealForge replaces scattered DMs, brief docs, video folders, and invoice
+                  spreadsheets with one role-gated workflow: frozen Media Kit snapshots,
+                  timestamped draft revisions, QR-verifiable MoUs, and milestone-gated IDR payouts.
+                </p>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
-                >
-                  <span>Open 4-Role Demo</span>
-                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                </Link>
-                <Link
-                  href={DEMO_VERIFY_PATH}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
-                >
-                  <ShieldCheck aria-hidden="true" className="h-4 w-4 text-verified" />
-                  <span>Verify Sample MoU</span>
-                </Link>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  <Link
+                    href="/login"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent-hover"
+                  >
+                    <span>Open 4-Role Demo</span>
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href={DEMO_VERIFY_PATH}
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-elevated px-6 py-3 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
+                  >
+                    <ShieldCheck aria-hidden="true" className="h-4 w-4 text-verified" />
+                    <span>Verify Sample MoU</span>
+                  </Link>
+                </div>
+
+                <p className="mt-3 text-xs text-ink-muted">
+                  No sign-up required · 4 pre-loaded demo accounts · Private drafts &amp; enforced
+                  role permissions
+                </p>
               </div>
 
-              <p className="mt-3 text-xs text-ink-muted">
-                No sign-up required · 4 pre-loaded demo accounts · Private drafts &amp; enforced
-                role permissions
-              </p>
-
-              <dl className="mt-10 grid grid-cols-1 gap-4 border-t border-border pt-6 sm:grid-cols-3">
+              <dl
+                style={{ "--df-delay": "140ms" } as React.CSSProperties}
+                className="df-load-enter mt-10 grid grid-cols-1 gap-4 border-t border-border pt-6 sm:grid-cols-3"
+              >
                 <div>
                   <dt className="text-xs font-medium text-ink-muted">Role Permissions</dt>
                   <dd className="mt-1 text-sm font-semibold text-ink">
@@ -153,7 +159,9 @@ export default function HomePage() {
               </dl>
             </div>
 
-            <LandingDealSpecimen />
+            <div className="df-load-specimen">
+              <LandingDealSpecimen />
+            </div>
           </div>
         </section>
 
@@ -163,7 +171,7 @@ export default function HomePage() {
           className="border-y border-border bg-surface-elevated py-16 lg:py-20"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
+            <ScrollReveal className="max-w-2xl">
               <h2
                 id="workflow-heading"
                 className="font-display text-balance text-2xl font-bold tracking-[-0.02em] text-ink sm:text-3xl"
@@ -175,12 +183,14 @@ export default function HomePage() {
                 activity timeline. Finance cannot release funds until every deliverable is live
                 and verified.
               </p>
-            </div>
+            </ScrollReveal>
 
             <ol className="mt-10 divide-y divide-border rounded-2xl border border-border bg-surface">
               {WORKFLOW_STAGES.map((stage, index) => (
-                <li
+                <ScrollReveal
                   key={stage.role}
+                  as="li"
+                  delayMs={index * 65}
                   className="grid grid-cols-1 gap-3 p-5 sm:p-6 lg:grid-cols-[200px_250px_1fr] lg:items-start lg:gap-6"
                 >
                   <div>
@@ -201,7 +211,7 @@ export default function HomePage() {
                   <p className="max-w-[60ch] text-pretty text-sm leading-relaxed text-ink-secondary">
                     {stage.action}
                   </p>
-                </li>
+                </ScrollReveal>
               ))}
             </ol>
           </div>
@@ -213,7 +223,7 @@ export default function HomePage() {
           className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20"
         >
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
-            <div>
+            <ScrollReveal>
               <div className="flex items-center gap-2.5 text-verified">
                 <Lock aria-hidden="true" className="h-5 w-5" />
                 <h2
@@ -245,9 +255,12 @@ export default function HomePage() {
                   <span>Verify Sample MoU</span>
                 </Link>
               </div>
-            </div>
+            </ScrollReveal>
 
-            <div className="rounded-2xl border border-border bg-surface-elevated p-6 sm:p-7">
+            <ScrollReveal
+              delayMs={110}
+              className="rounded-2xl border border-border bg-surface-elevated p-6 sm:p-7"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
                 <div>
                   <p className="font-mono text-xs font-semibold text-ink-muted">
@@ -282,7 +295,7 @@ export default function HomePage() {
                   </dd>
                 </div>
               </dl>
-            </div>
+            </ScrollReveal>
           </div>
         </section>
 
@@ -291,7 +304,7 @@ export default function HomePage() {
           className="bg-band-ink py-16 text-band-ink-foreground lg:py-20"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl">
+            <ScrollReveal className="max-w-2xl">
               <h2
                 id="launchpad-heading"
                 className="font-display text-balance text-2xl font-bold tracking-[-0.02em] text-band-ink-foreground sm:text-3xl"
@@ -302,11 +315,11 @@ export default function HomePage() {
                 Pick any pre-loaded account below to enter its live workspace immediately—zero
                 sign-up, real session cookies, and enforced role permissions.
               </p>
-            </div>
+            </ScrollReveal>
 
-            <div className="mt-8">
+            <ScrollReveal delayMs={90} className="mt-8">
               <LandingRoleLaunchpad />
-            </div>
+            </ScrollReveal>
           </div>
         </section>
       </main>

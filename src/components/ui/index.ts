@@ -27,6 +27,10 @@ export {
   type ButtonVariant,
 } from "@/components/ui/button";
 export {
+  DashboardLoadingSkeleton,
+  type DashboardLoadingSkeletonProps,
+} from "@/components/ui/dashboard-skeleton";
+export {
   ExternalLink,
   type ExternalLinkProps,
 } from "@/components/ui/external-link";
@@ -64,6 +68,15 @@ export {
   type ProgressBarProps,
   type ProgressTone,
 } from "@/components/ui/progress-bar";
+export {
+  ScrollReveal,
+  type ScrollRevealProps,
+} from "@/components/ui/scroll-reveal";
+export {
+  Skeleton,
+  type SkeletonProps,
+  type SkeletonTone,
+} from "@/components/ui/skeleton";
 export {
   Stepper,
   type StepItem,
