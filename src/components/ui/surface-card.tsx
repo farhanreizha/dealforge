@@ -45,7 +45,7 @@ export function SectionHeader({
           {title}
         </h2>
         {subtitle && (
-          <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>
+          <p className="mt-0.5 text-xs text-pretty text-ink-muted">{subtitle}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -109,7 +109,7 @@ export function EmptyState({
     >
       <p className="text-sm font-semibold text-ink">{title}</p>
       {description && (
-        <p className="mx-auto mt-1 max-w-md text-xs text-ink-muted">
+        <p className="mx-auto mt-1 max-w-md text-xs text-pretty text-ink-muted">
           {description}
         </p>
       )}

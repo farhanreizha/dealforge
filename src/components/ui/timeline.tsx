@@ -50,7 +50,7 @@ export function Timeline({ items, className }: TimelineProps) {
               {item.title}
             </p>
             {item.description && (
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
+              <p className="mt-0.5 text-xs leading-relaxed text-pretty text-ink-secondary">
                 {item.description}
               </p>
             )}
