@@ -1,43 +1,21 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createDeliverableModule } from "@/modules/deliverables";
+import { activityLogs, deals, payouts } from "@/server/db/schema";
 import {
-  createDeliverableModule,
-  type DeliverableActor,
-} from "@/modules/deliverables";
-import {
-  activityLogs,
-  campaigns,
-  deals,
-  payouts,
-  users,
-} from "@/server/db/schema";
+  seedCampaign,
+  seedDeal,
+  seedUsers,
+  TEST_ACTORS,
+} from "../helpers/fixtures";
 import { createTestDb, type TestDbContext } from "../helpers/test-db";
 
 const FIXED_NOW = new Date("2026-06-20T12:00:00.000Z");
 
-const CREATOR: DeliverableActor = {
-  id: "usr_creator_1",
-  name: "Raka Tech",
-  role: "creator",
-};
-
-const OTHER_CREATOR: DeliverableActor = {
-  id: "usr_creator_2",
-  name: "Sinta Lifestyle",
-  role: "creator",
-};
-
-const MANAGER: DeliverableActor = {
-  id: "usr_manager_1",
-  name: "Dina Manager",
-  role: "campaign_manager",
-};
-
-const BRAND_ADMIN: DeliverableActor = {
-  id: "usr_brand_1",
-  name: "Nadia Brand",
-  role: "brand_admin",
-};
+const CREATOR = TEST_ACTORS.creator;
+const OTHER_CREATOR = TEST_ACTORS.otherCreator;
+const MANAGER = TEST_ACTORS.manager;
+const BRAND_ADMIN = TEST_ACTORS.brandAdmin;
 
 describe("Deliverable module (in-memory SQLite)", () => {
   let ctx: TestDbContext;
@@ -46,86 +24,42 @@ describe("Deliverable module (in-memory SQLite)", () => {
     ctx = await createTestDb();
     const now = FIXED_NOW.toISOString();
 
-    await ctx.db.insert(users).values([
-      {
-        id: CREATOR.id,
-        name: CREATOR.name,
-        email: "creator1@dealforge.dev",
-        passwordHash: "hash",
-        role: CREATOR.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: OTHER_CREATOR.id,
-        name: OTHER_CREATOR.name,
-        email: "creator2@dealforge.dev",
-        passwordHash: "hash",
-        role: OTHER_CREATOR.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: MANAGER.id,
-        name: MANAGER.name,
-        email: "manager@dealforge.dev",
-        passwordHash: "hash",
-        role: MANAGER.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: BRAND_ADMIN.id,
-        name: BRAND_ADMIN.name,
-        email: "brand@dealforge.dev",
-        passwordHash: "hash",
-        role: BRAND_ADMIN.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ]);
-
-    await ctx.db.insert(campaigns).values({
+    await seedUsers(ctx.db, [CREATOR, OTHER_CREATOR, MANAGER, BRAND_ADMIN], {
+      now,
+    });
+    await seedCampaign(ctx.db, {
       id: "cmp_1",
       brandAdminId: BRAND_ADMIN.id,
-      brandName: "Kinetix",
       title: "Q2 Launch",
-      category: "Tech",
       brief: "Dedicated video + shorts cutdown.",
       totalBudget: 25_000_000,
       spentBudget: 10_000_000,
-      status: "open",
-      startDate: "2026-06-01",
-      endDate: "2026-07-01",
       createdAt: now,
     });
-
-    await ctx.db.insert(deals).values([
-      {
-        id: "deal_active",
-        code: "DF-2026-001",
-        campaignId: "cmp_1",
-        creatorId: CREATOR.id,
-        title: "Active Keyboard Sponsorship",
-        pitchSummary: "Full review plus YouTube Shorts.",
-        agreedAmount: 10_000_000,
-        status: "active",
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: "deal_draft",
-        code: "DF-2026-002",
-        campaignId: "cmp_1",
-        creatorId: CREATOR.id,
-        title: "Private Draft Deal",
-        pitchSummary: "",
-        agreedAmount: 0,
-        status: "draft",
-        createdAt: now,
-        updatedAt: now,
-      },
-    ]);
+    await seedDeal(ctx.db, {
+      id: "deal_active",
+      code: "DF-2026-001",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      title: "Active Keyboard Sponsorship",
+      pitchSummary: "Full review plus YouTube Shorts.",
+      agreedAmount: 10_000_000,
+      status: "active",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await seedDeal(ctx.db, {
+      id: "deal_draft",
+      code: "DF-2026-002",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      title: "Private Draft Deal",
+      pitchSummary: "",
+      agreedAmount: 0,
+      status: "draft",
+      createdAt: now,
+      updatedAt: now,
+    });
   });
 
   afterEach(() => {

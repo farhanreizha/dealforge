@@ -1,42 +1,24 @@
 import { createClient } from "@libsql/client";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDocumentModule, type DocumentActor } from "@/modules/documents";
+import { createDocumentModule } from "@/modules/documents";
+import { deals, documents } from "@/server/db/schema";
 import {
-  campaigns,
-  deals,
-  deliverables,
-  documents,
-  payouts,
-  users,
-} from "@/server/db/schema";
+  seedCampaign,
+  seedDeal,
+  seedDeliverable,
+  seedPayout,
+  seedUsers,
+  TEST_ACTORS,
+} from "../helpers/fixtures";
 import { createTestDb, type TestDbContext } from "../helpers/test-db";
 
 const FIXED_NOW = new Date("2026-06-28T09:00:00.000Z");
 
-const CREATOR: DocumentActor = {
-  id: "usr_creator_1",
-  name: "Raka Tech",
-  role: "creator",
-};
-
-const OTHER_CREATOR: DocumentActor = {
-  id: "usr_creator_2",
-  name: "Sinta Lifestyle",
-  role: "creator",
-};
-
-const BRAND_ADMIN: DocumentActor = {
-  id: "usr_brand_1",
-  name: "Nadia Brand",
-  role: "brand_admin",
-};
-
-const FINANCE: DocumentActor = {
-  id: "usr_finance_1",
-  name: "Budi Finance",
-  role: "finance",
-};
+const CREATOR = TEST_ACTORS.creator;
+const OTHER_CREATOR = TEST_ACTORS.otherCreator;
+const BRAND_ADMIN = TEST_ACTORS.brandAdmin;
+const FINANCE = TEST_ACTORS.finance;
 
 describe("Document module (in-memory SQLite + PDF/QR)", () => {
   let ctx: TestDbContext;
@@ -45,106 +27,55 @@ describe("Document module (in-memory SQLite + PDF/QR)", () => {
     ctx = await createTestDb();
     const now = FIXED_NOW.toISOString();
 
-    await ctx.db.insert(users).values([
-      {
-        id: CREATOR.id,
-        name: CREATOR.name,
-        email: "creator1@dealforge.dev",
-        passwordHash: "secret-bcrypt-hash",
-        role: CREATOR.role,
-        organization: "Raka Media Studio",
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: OTHER_CREATOR.id,
-        name: OTHER_CREATOR.name,
-        email: "creator2@dealforge.dev",
-        passwordHash: "secret-bcrypt-hash",
-        role: OTHER_CREATOR.role,
-        organization: "Sinta Creative",
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: BRAND_ADMIN.id,
-        name: BRAND_ADMIN.name,
-        email: "brand@dealforge.dev",
-        passwordHash: "secret-bcrypt-hash",
-        role: BRAND_ADMIN.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: FINANCE.id,
-        name: FINANCE.name,
-        email: "finance@dealforge.dev",
-        passwordHash: "secret-bcrypt-hash",
-        role: FINANCE.role,
-        createdAt: now,
-        updatedAt: now,
-      },
-    ]);
-
-    await ctx.db.insert(campaigns).values({
+    await seedUsers(ctx.db, [CREATOR, OTHER_CREATOR, BRAND_ADMIN, FINANCE], {
+      now,
+    });
+    await seedCampaign(ctx.db, {
       id: "cmp_1",
       brandAdminId: BRAND_ADMIN.id,
-      brandName: "Kinetix",
-      title: "Q2 Mechanical Keyboard Launch",
-      category: "Tech",
-      brief: "Dedicated review video.",
       totalBudget: 20_000_000,
       spentBudget: 15_000_000,
-      status: "open",
-      startDate: "2026-06-01",
-      endDate: "2026-07-01",
       createdAt: now,
     });
-
-    await ctx.db.insert(deals).values([
-      {
-        id: "deal_paid",
-        code: "DF-2026-001",
-        campaignId: "cmp_1",
-        creatorId: CREATOR.id,
-        title: "Kinetix Pro Keyboard Review",
-        pitchSummary: "Full 12-minute review.",
-        agreedAmount: 15_000_000,
-        status: "paid",
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: "deal_rejected",
-        code: "DF-2026-002",
-        campaignId: "cmp_1",
-        creatorId: CREATOR.id,
-        title: "Cancelled Deal",
-        pitchSummary: "Cancelled after MoU.",
-        agreedAmount: 5_000_000,
-        status: "rejected",
-        createdAt: now,
-        updatedAt: now,
-      },
-      {
-        id: "deal_draft",
-        code: "DF-2026-003",
-        campaignId: "cmp_1",
-        creatorId: CREATOR.id,
-        title: "Private Draft Deal",
-        pitchSummary: "",
-        agreedAmount: 0,
-        status: "draft",
-        createdAt: now,
-        updatedAt: now,
-      },
-    ]);
-
-    await ctx.db.insert(deliverables).values({
+    await seedDeal(ctx.db, {
+      id: "deal_paid",
+      code: "DF-2026-001",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      title: "Kinetix Pro Keyboard Review",
+      pitchSummary: "Full 12-minute review.",
+      agreedAmount: 15_000_000,
+      status: "paid",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await seedDeal(ctx.db, {
+      id: "deal_rejected",
+      code: "DF-2026-002",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      title: "Cancelled Deal",
+      pitchSummary: "Cancelled after MoU.",
+      agreedAmount: 5_000_000,
+      status: "rejected",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await seedDeal(ctx.db, {
+      id: "deal_draft",
+      code: "DF-2026-003",
+      campaignId: "cmp_1",
+      creatorId: CREATOR.id,
+      title: "Private Draft Deal",
+      pitchSummary: "",
+      agreedAmount: 0,
+      status: "draft",
+      createdAt: now,
+      updatedAt: now,
+    });
+    await seedDeliverable(ctx.db, {
       id: "del_1",
       dealId: "deal_paid",
-      type: "youtube_video",
-      title: "Dedicated Review Video",
       description: "12-minute review",
       draftUrl: "https://drive.google.com/file/draft",
       liveUrl: "https://youtube.com/watch?v=live",
@@ -152,8 +83,7 @@ describe("Document module (in-memory SQLite + PDF/QR)", () => {
       dueDate: "2026-06-25",
       updatedAt: now,
     });
-
-    await ctx.db.insert(payouts).values({
+    await seedPayout(ctx.db, {
       id: "pay_1",
       dealId: "deal_paid",
       financeId: FINANCE.id,
