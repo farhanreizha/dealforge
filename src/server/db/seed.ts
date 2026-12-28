@@ -97,7 +97,7 @@ async function seed() {
       brief:
         "Memperkenalkan varian Cold Brew Focus untuk pekerja kreatif & developer. Fokus pada storytelling deep-work session, visual clean, dan CTA promo code.",
       totalBudget: 150000000,
-      spentBudget: 42500000,
+      spentBudget: 24500000,
       status: "open" as const,
       startDate: "2026-01-10",
       endDate: "2026-03-31",
@@ -112,7 +112,7 @@ async function seed() {
       brief:
         "Kolaborasi konten unboxing & review keyboard wireless low-profile selama 7 hari pemakaian kerja nyata.",
       totalBudget: 95000000,
-      spentBudget: 24500000,
+      spentBudget: 18000000,
       status: "open" as const,
       startDate: "2026-02-01",
       endDate: "2026-04-30",
@@ -135,7 +135,7 @@ async function seed() {
   const demoDeals = [
     {
       id: "deal_1",
-      code: "DF-2026-0001",
+      code: "DF-2026-001",
       campaignId: "cmp_1",
       creatorId: "user_creator_1",
       title: "Deep Work Routine + Cold Brew Integration",
@@ -150,7 +150,7 @@ async function seed() {
     },
     {
       id: "deal_2",
-      code: "DF-2026-0002",
+      code: "DF-2026-002",
       campaignId: "cmp_2",
       creatorId: "user_creator_1",
       title: "7 Days with Kinetik Low-Profile Keyboard",
@@ -165,7 +165,7 @@ async function seed() {
     },
     {
       id: "deal_3",
-      code: "DF-2026-0003",
+      code: "DF-2026-003",
       campaignId: "cmp_1",
       creatorId: "user_creator_1",
       title: "Podcast Studio Morning Ritual",
@@ -260,7 +260,7 @@ async function seed() {
         id: "doc_mou_1",
         dealId: "deal_1",
         docType: "mou" as const,
-        docNumber: "MOU/DF/2026/0001",
+        docNumber: "MOU/DF/2026/01/0001",
         verifyHash: "df-mou-9f81a2c4",
         metadataJson: JSON.stringify({
           brandName: "KopiKinetik Indonesia",
@@ -273,7 +273,7 @@ async function seed() {
         id: "doc_mou_2",
         dealId: "deal_2",
         docType: "mou" as const,
-        docNumber: "MOU/DF/2026/0002",
+        docNumber: "MOU/DF/2026/02/0002",
         verifyHash: "df-mou-4e72b9d1",
         metadataJson: JSON.stringify({
           brandName: "Kinetik Gear",
@@ -308,7 +308,7 @@ async function seed() {
         id: "act_1",
         dealId: "deal_1",
         actorId: "user_creator_1",
-        action: "DEAL_SUBMITTED",
+        action: "PITCH_SUBMITTED",
         summary: "Raka Pratama mengajukan pitch untuk Launch Cold Brew Focus Series Q1.",
         payloadJson: "{}",
         createdAt: now,
@@ -317,8 +317,8 @@ async function seed() {
         id: "act_2",
         dealId: "deal_1",
         actorId: "user_brand_1",
-        action: "DEAL_LOCKED",
-        summary: "Dimas Wijaya menyetujui & mengunci deal; MoU MOU/DF/2026/0001 diterbitkan.",
+        action: "DEAL_LOCKED_MOU_ISSUED",
+        summary: "Dimas Wijaya menyetujui & mengunci deal; MoU MOU/DF/2026/01/0001 diterbitkan.",
         payloadJson: "{}",
         createdAt: now,
       },
@@ -335,7 +335,7 @@ async function seed() {
         id: "act_4",
         dealId: "deal_2",
         actorId: "user_manager_1",
-        action: "READY_FOR_FINANCE",
+        action: "DEAL_READY_FOR_FINANCE",
         summary: "Semua deliverable diverifikasi tayang. Deal siap diproses Finance.",
         payloadJson: "{}",
         createdAt: now,

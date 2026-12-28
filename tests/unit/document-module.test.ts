@@ -1,9 +1,12 @@
+import { createClient } from "@libsql/client";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDocumentModule, type DocumentActor } from "@/modules/documents";
 import {
   campaigns,
   deals,
   deliverables,
+  documents,
   payouts,
   users,
 } from "@/server/db/schema";
@@ -315,5 +318,65 @@ describe("Document module (in-memory SQLite + PDF/QR)", () => {
     expect(
       Buffer.from(rendered.data.buffer.subarray(0, 5)).toString("utf8")
     ).toBe("%PDF-");
+  });
+
+  it("enforces (dealId, docType) uniqueness, monotonic MAX + 1 doc numbering after deletes, and SQLite FK cascades", async () => {
+    const docMod = createDocumentModule({ db: ctx.db, now: () => FIXED_NOW });
+
+    // Confirm @libsql/client enables PRAGMA foreign_keys = ON by default
+    const bareClient = createClient({ url: ":memory:" });
+    try {
+      const fkRes = await bareClient.execute("PRAGMA foreign_keys");
+      expect(Number(fkRes.rows[0]?.foreign_keys)).toBe(1);
+    } finally {
+      bareClient.close();
+    }
+
+    const mou1 = await ctx.db.transaction((tx) =>
+      docMod.issueInTx(tx, {
+        dealId: "deal_paid",
+        docType: "mou",
+        metadata: {},
+      })
+    );
+    const mou2 = await ctx.db.transaction((tx) =>
+      docMod.issueInTx(tx, {
+        dealId: "deal_rejected",
+        docType: "mou",
+        metadata: {},
+      })
+    );
+    expect(mou1.document.docNumber).toBe("MOU/DF/2026/06/0001");
+    expect(mou2.document.docNumber).toBe("MOU/DF/2026/06/0002");
+
+    // Non-idempotent duplicate (dealId, docType) is rejected by unique index
+    await expect(
+      ctx.db.transaction((tx) =>
+        docMod.issueInTx(tx, {
+          dealId: "deal_paid",
+          docType: "mou",
+          metadata: {},
+        })
+      )
+    ).rejects.toThrow();
+
+    // Deleting mou1 leaves COUNT(*) = 1, yet next issued MoU must allocate 0003 (MAX + 1)
+    await ctx.db.delete(documents).where(eq(documents.id, mou1.document.id));
+    const mou3 = await ctx.db.transaction((tx) =>
+      docMod.issueInTx(tx, {
+        dealId: "deal_draft",
+        docType: "mou",
+        metadata: {},
+      })
+    );
+    expect(mou3.document.docNumber).toBe("MOU/DF/2026/06/0003");
+
+    // Deleting a deal cascades to its documents via FK enforcement
+    await ctx.db.delete(deals).where(eq(deals.id, "deal_rejected"));
+    const remainingRejectedDocs = await ctx.db
+      .select()
+      .from(documents)
+      .where(eq(documents.dealId, "deal_rejected"));
+    expect(remainingRejectedDocs).toHaveLength(0);
   });
 });

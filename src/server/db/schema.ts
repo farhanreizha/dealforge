@@ -1,4 +1,10 @@
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  integer,
+  real,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const USER_ROLES = [
   "creator",
@@ -140,17 +146,23 @@ export const revisionNotes = sqliteTable("revision_notes", {
   createdAt: text("created_at").notNull(),
 });
 
-export const documents = sqliteTable("documents", {
-  id: text("id").primaryKey(),
-  dealId: text("deal_id")
-    .notNull()
-    .references(() => deals.id, { onDelete: "cascade" }),
-  docType: text("doc_type").$type<DocumentType>().notNull(),
-  docNumber: text("doc_number").notNull().unique(),
-  verifyHash: text("verify_hash").notNull().unique(),
-  metadataJson: text("metadata_json").notNull().default("{}"),
-  issuedAt: text("issued_at").notNull(),
-});
+export const documents = sqliteTable(
+  "documents",
+  {
+    id: text("id").primaryKey(),
+    dealId: text("deal_id")
+      .notNull()
+      .references(() => deals.id, { onDelete: "cascade" }),
+    docType: text("doc_type").$type<DocumentType>().notNull(),
+    docNumber: text("doc_number").notNull().unique(),
+    verifyHash: text("verify_hash").notNull().unique(),
+    metadataJson: text("metadata_json").notNull().default("{}"),
+    issuedAt: text("issued_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("documents_deal_type_uniq").on(table.dealId, table.docType),
+  ]
+);
 
 export const payouts = sqliteTable("payouts", {
   id: text("id").primaryKey(),

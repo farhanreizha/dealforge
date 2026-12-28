@@ -1,9 +1,12 @@
 import crypto from "crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, like } from "drizzle-orm";
 import { canViewDeal } from "@/modules/deals/visibility";
 import {
+  computeNextSequence,
   generateDocumentNumber,
   generateVerifyHash,
+  getDocumentNumberPrefix,
+  getUniqueConstraintMessage,
 } from "@/modules/documents/numbering";
 import {
   formatCampaignDisplay,
@@ -172,29 +175,83 @@ export async function issueDocumentInTx(
   const issuedDate = input.issuedAt ?? new Date();
   const issuedIso = issuedDate.toISOString();
 
-  const [countRow] = await tx
-    .select({ count: sql<number>`count(*)` })
+  const numberPrefix = getDocumentNumberPrefix(input.docType, issuedDate);
+  const existingNumbers = await tx
+    .select({ docNumber: documents.docNumber })
     .from(documents)
-    .where(eq(documents.docType, input.docType));
-  const nextSeq = Number(countRow?.count ?? 0) + 1;
+    .where(
+      and(
+        eq(documents.docType, input.docType),
+        like(documents.docNumber, `${numberPrefix}%`)
+      )
+    );
+  let nextSeq = computeNextSequence(
+    existingNumbers.map((row) => row.docNumber)
+  );
 
-  const docNumber = generateDocumentNumber(input.docType, nextSeq, issuedDate);
-  const verifyHash = generateVerifyHash(input.docType);
+  const maxInsertAttempts = 5;
+  for (let attempt = 0; attempt < maxInsertAttempts; attempt++) {
+    const docNumber = generateDocumentNumber(
+      input.docType,
+      nextSeq,
+      issuedDate
+    );
+    const verifyHash = generateVerifyHash(input.docType);
 
-  const [createdDoc] = await tx
-    .insert(documents)
-    .values({
-      id: `doc_${crypto.randomUUID().slice(0, 8)}`,
-      dealId: input.dealId,
-      docType: input.docType,
-      docNumber,
-      verifyHash,
-      metadataJson: JSON.stringify(input.metadata),
-      issuedAt: issuedIso,
-    })
-    .returning();
+    try {
+      const [createdDoc] = await tx
+        .insert(documents)
+        .values({
+          id: `doc_${crypto.randomUUID().slice(0, 8)}`,
+          dealId: input.dealId,
+          docType: input.docType,
+          docNumber,
+          verifyHash,
+          metadataJson: JSON.stringify(input.metadata),
+          issuedAt: issuedIso,
+        })
+        .returning();
 
-  return { document: createdDoc, created: true };
+      return { document: createdDoc, created: true };
+    } catch (err) {
+      const constraint = getUniqueConstraintMessage(err);
+      if (
+        input.idempotent &&
+        constraint?.includes("documents.deal_id") &&
+        constraint.includes("documents.doc_type")
+      ) {
+        const [existing] = await tx
+          .select()
+          .from(documents)
+          .where(
+            and(
+              eq(documents.dealId, input.dealId),
+              eq(documents.docType, input.docType)
+            )
+          )
+          .limit(1);
+        if (existing) {
+          return { document: existing, created: false };
+        }
+      }
+      if (
+        constraint?.includes("documents.doc_number") &&
+        attempt + 1 < maxInsertAttempts
+      ) {
+        nextSeq += 1;
+        continue;
+      }
+      if (
+        constraint?.includes("documents.verify_hash") &&
+        attempt + 1 < maxInsertAttempts
+      ) {
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw new Error("Unable to issue unique verifiable document");
 }
 
 export function createDocumentModule(deps: DocumentModuleDeps): DocumentModule {

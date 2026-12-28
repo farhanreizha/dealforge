@@ -18,5 +18,10 @@ if (process.env.NODE_ENV !== "production") {
   globalForDb.libsqlClient = libsqlClient;
 }
 
+/**
+ * Shared Drizzle ORM instance backed by `@libsql/client`.
+ * Note: `@libsql/client` enables SQLite `PRAGMA foreign_keys = ON` on every
+ * connection by default, enforcing foreign keys and `ON DELETE CASCADE`.
+ */
 export const db = drizzle(libsqlClient, { schema });
 export type DealForgeDb = typeof db;

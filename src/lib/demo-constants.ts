@@ -67,7 +67,7 @@ export const DEMO_ROLE_ACCOUNTS: readonly DemoRoleAccount[] = [
 ] as const;
 
 export const DEMO_DEAL_SPECIMEN = {
-  code: "DF-2026-0001",
+  code: "DF-2026-001",
   title: "Deep Work Routine + Cold Brew Integration",
   brandName: "KopiKinetik Indonesia",
   creatorName: "Raka Pratama",
@@ -75,7 +75,7 @@ export const DEMO_DEAL_SPECIMEN = {
   agreedAmount: 24_500_000,
   taxAmount: 612_500,
   netAmount: 23_887_500,
-  mouNumber: "MOU/DF/2026/0001",
+  mouNumber: "MOU/DF/2026/01/0001",
   verifyHash: DEMO_VERIFY_HASH,
   subscribers: "184.5K",
   avgViews: "42.8K",
@@ -83,7 +83,7 @@ export const DEMO_DEAL_SPECIMEN = {
 } as const;
 
 export const DEMO_PAYOUT_SPECIMEN = {
-  code: "DF-2026-0002",
+  code: "DF-2026-002",
   title: "7 Days with Kinetik Low-Profile Keyboard",
   brandName: "Kinetik Gear",
   grossAmount: 18_000_000,
