@@ -27,7 +27,9 @@ Shared domain terms used across code, tests, and architecture reviews. When nami
 ## Rules & Invariants
 
 - **Draft Privacy**: A **Deal** in `draft` status is visible only to the **Creator** who owns it. Non-owners (including **Campaign Manager**, **Brand Admin**, and Finance) receive `NOT_FOUND` so draft existence is never disclosed.
-- **Soft Budget Overrun**: On **Deal Lock**, `campaign.spentBudget` is incremented by the locked `agreedAmount` even when `spentBudget + agreedAmount` exceeds `campaign.totalBudget`. Overruns are permitted for Brand Admin discretion and surfaced in analytics.
+- **Campaign Ownership**: A **Campaign** may only be updated by the **Brand Admin** who created it (`existing.brandAdminId === actor.id`).
+- **Archived Campaign Lock**: Moving a **Campaign** to `archived` is terminal; an `archived` **Campaign** is read-only and rejects all edits and status transitions with `CONFLICT`.
+- **Soft Budget Overrun**: On **Deal Lock**, `campaign.spentBudget` is incremented by the locked `agreedAmount` even when `spentBudget + agreedAmount` exceeds `campaign.totalBudget`. Overruns are permitted for Brand Admin discretion, surfaced in analytics, and never block editing an already-overrun Campaign's details (or raising its budget).
 - **Active-Deal Deliverable Lock**: All **Deliverable** and **Revision Note** mutations (including resolving or reopening a **Revision Note**) are only permitted while the parent **Deal** is in `active` status.
 - **Unresolved Note Gate**: A **Creator** cannot resubmit a `revision_requested` **Deliverable** until every attached **Revision Note** is marked `isResolved: true`.
 - **Live Verification Cascade**: When a reviewer marks a **Deliverable** `live_verified` (requiring a submitted `liveUrl`) and all **Deliverables** on the **Deal** are `live_verified`, the **Deal** atomically transitions to `ready_for_finance` and a `pending` **Payout** is idempotently queued with 2.5% PPh math.
