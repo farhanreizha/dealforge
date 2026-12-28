@@ -1,9 +1,9 @@
 import ExcelJS from "exceljs";
-import { desc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { buildCampaignBudgetData } from "@/modules/analytics/metrics";
 import { canTransitionDeal } from "@/modules/deals/state-machine";
-import { canViewDeal, filterVisibleDeals } from "@/modules/deals/visibility";
-import { issueDocumentInTx } from "@/modules/documents";
+import { canViewDeal } from "@/modules/deals/visibility";
+import { createDocumentModule } from "@/modules/documents";
 import { calculatePayout } from "@/modules/finance/payout";
 import { confirmPayoutSchema } from "@/modules/finance/schemas";
 import {
@@ -18,14 +18,9 @@ import {
   type ModuleOk,
   type ModuleResult,
 } from "@/modules/shared";
+import { createWorkspaceQueries } from "@/modules/workspace";
 import type { DealForgeDb } from "@/server/db";
-import {
-  campaigns,
-  deals,
-  documents,
-  payouts,
-  users,
-} from "@/server/db/schema";
+import { deals, payouts, type documents } from "@/server/db/schema";
 
 export type DealRecord = typeof deals.$inferSelect;
 export type DocumentRecord = typeof documents.$inferSelect;
@@ -94,6 +89,8 @@ export interface FinanceModule {
 export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
   const { db } = deps;
   const getNow = deps.now ?? (() => new Date());
+  const documentModule = createDocumentModule({ db, now: getNow });
+  const workspace = createWorkspaceQueries({ db });
 
   return {
     async issueInvoice(actor, dealId) {
@@ -126,7 +123,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
 
         const calc = calculatePayout(deal.agreedAmount);
         const { document: invoiceDoc, created: invoiceCreated } =
-          await issueDocumentInTx(tx, {
+          await documentModule.issueInTx(tx, {
             dealId: deal.id,
             docType: "invoice",
             idempotent: true,
@@ -234,7 +231,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
         }
 
         const calc = calculatePayout(deal.agreedAmount);
-        const { document: invoiceDoc } = await issueDocumentInTx(tx, {
+        const { document: invoiceDoc } = await documentModule.issueInTx(tx, {
           dealId: deal.id,
           docType: "invoice",
           idempotent: true,
@@ -328,19 +325,10 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
         );
       }
 
-      const [allDeals, allCampaigns, allUsers, allPayouts, allDocs] =
-        await Promise.all([
-          db.select().from(deals).orderBy(desc(deals.createdAt)),
-          db.select().from(campaigns).orderBy(desc(campaigns.createdAt)),
-          db.select({ id: users.id, name: users.name }).from(users),
-          db.select().from(payouts),
-          db.select().from(documents),
-        ]);
-
-      const visibleDeals = filterVisibleDeals(allDeals, actor);
-      const campaignMap = new Map(allCampaigns.map((c) => [c.id, c]));
-      const userMap = new Map(allUsers.map((u) => [u.id, u]));
-      const payoutMap = new Map(allPayouts.map((p) => [p.dealId, p]));
+      const [visibleDeals, allCampaigns] = await Promise.all([
+        workspace.listVisibleDeals(actor),
+        workspace.listCampaigns(),
+      ]);
 
       const nowDate = getNow();
       const workbook = new ExcelJS.Workbook();
@@ -376,7 +364,7 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
       let totalNet = 0;
 
       for (const deal of visibleDeals) {
-        const payout = payoutMap.get(deal.id);
+        const payout = deal.payout;
         const calc = payout
           ? {
               grossAmount: payout.grossAmount,
@@ -388,15 +376,14 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
         totalTax += calc.taxAmount;
         totalNet += calc.netAmount;
 
-        const dealDocs = allDocs.filter((d) => d.dealId === deal.id);
-        const mou = dealDocs.find((d) => d.docType === "mou");
-        const inv = dealDocs.find((d) => d.docType === "invoice");
+        const mou = deal.documents.find((d) => d.docType === "mou");
+        const inv = deal.documents.find((d) => d.docType === "invoice");
 
         ledgerSheet.addRow({
           code: deal.code,
           title: deal.title,
-          brand: campaignMap.get(deal.campaignId)?.brandName ?? "-",
-          creator: userMap.get(deal.creatorId)?.name ?? "-",
+          brand: deal.campaign?.brandName ?? "-",
+          creator: deal.creator?.name ?? "-",
           dealStatus: deal.status,
           gross: calc.grossAmount,
           tax: calc.taxAmount,

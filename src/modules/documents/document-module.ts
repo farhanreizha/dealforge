@@ -37,7 +37,7 @@ import {
   type DealStatus,
   type DocumentType,
 } from "@/server/db/schema";
-import { generateVerifiablePdfBuffer } from "@/server/services/pdf-generator";
+import { generateVerifiablePdfBuffer } from "@/modules/documents/pdf-generator";
 
 export type DocumentRecord = typeof documents.$inferSelect;
 export type DocumentTx = DbTransaction;
@@ -127,10 +127,7 @@ export interface DocumentModule {
   ): Promise<RenderDocumentPdfResult>;
 }
 
-/**
- * Shared transactional document issuance helper used by Deal (MoU) and Finance (Invoice) modules.
- */
-export async function issueDocumentInTx(
+async function issueDocumentInTx(
   tx: DocumentTx,
   input: IssueDocumentInTxInput
 ): Promise<IssueDocumentResult> {
@@ -237,6 +234,61 @@ export function createDocumentModule(deps: DocumentModuleDeps): DocumentModule {
   const { db } = deps;
   const getNow = deps.now ?? (() => new Date());
 
+  async function loadDealContext(
+    deal: { id: string; campaignId: string; creatorId: string },
+    includeDeliverablesAndProof: boolean
+  ) {
+    const [[campaign], [creator], [payout], dealDeliverables] =
+      await Promise.all([
+        db
+          .select({
+            brandName: campaigns.brandName,
+            title: campaigns.title,
+          })
+          .from(campaigns)
+          .where(eq(campaigns.id, deal.campaignId))
+          .limit(1),
+        db
+          .select({
+            name: users.name,
+            organization: users.organization,
+          })
+          .from(users)
+          .where(eq(users.id, deal.creatorId))
+          .limit(1),
+        db
+          .select({
+            grossAmount: payouts.grossAmount,
+            taxAmount: payouts.taxAmount,
+            netAmount: payouts.netAmount,
+            status: payouts.status,
+            paidAt: payouts.paidAt,
+            proofUrl: payouts.proofUrl,
+          })
+          .from(payouts)
+          .where(eq(payouts.dealId, deal.id))
+          .limit(1),
+        includeDeliverablesAndProof
+          ? db
+              .select({
+                title: deliverables.title,
+                type: deliverables.type,
+                dueDate: deliverables.dueDate,
+                status: deliverables.status,
+              })
+              .from(deliverables)
+              .where(eq(deliverables.dealId, deal.id))
+          : Promise.resolve([]),
+      ]);
+
+    return {
+      campaign: campaign ?? null,
+      creator: creator ?? null,
+      payout: payout ?? null,
+      deliverables: dealDeliverables,
+    };
+  }
+
   return {
     async issueInTx(tx, input) {
       return issueDocumentInTx(tx, {
@@ -275,39 +327,22 @@ export function createDocumentModule(deps: DocumentModuleDeps): DocumentModule {
         .limit(1);
       if (!deal || deal.status === "draft") return null;
 
-      const [[campaign], [creator], [payout]] = await Promise.all([
-        db
-          .select({
-            brandName: campaigns.brandName,
-            title: campaigns.title,
-          })
-          .from(campaigns)
-          .where(eq(campaigns.id, deal.campaignId))
-          .limit(1),
-        db
-          .select({
-            name: users.name,
-            organization: users.organization,
-          })
-          .from(users)
-          .where(eq(users.id, deal.creatorId))
-          .limit(1),
-        db
-          .select({
-            grossAmount: payouts.grossAmount,
-            taxAmount: payouts.taxAmount,
-            netAmount: payouts.netAmount,
-            status: payouts.status,
-            paidAt: payouts.paidAt,
-          })
-          .from(payouts)
-          .where(eq(payouts.dealId, deal.id))
-          .limit(1),
-      ]);
+      const {
+        campaign: resolvedCampaign,
+        creator: resolvedCreator,
+        payout,
+      } = await loadDealContext(deal, false);
 
-      const resolvedCampaign = campaign ?? null;
-      const resolvedCreator = creator ?? null;
-      const resolvedPayout = payout ?? null;
+      // Explicitly project public-safe payout fields (never expose proofUrl).
+      const resolvedPayout: VerificationPayoutInput | null = payout
+        ? {
+            grossAmount: payout.grossAmount,
+            taxAmount: payout.taxAmount,
+            netAmount: payout.netAmount,
+            status: payout.status,
+            paidAt: payout.paidAt,
+          }
+        : null;
 
       return {
         ...doc,
@@ -359,46 +394,12 @@ export function createDocumentModule(deps: DocumentModuleDeps): DocumentModule {
         return fail("NOT_FOUND", "Document not found");
       }
 
-      const [[campaign], [creator], dealDeliverables, [payout]] =
-        await Promise.all([
-          db
-            .select({
-              brandName: campaigns.brandName,
-              title: campaigns.title,
-            })
-            .from(campaigns)
-            .where(eq(campaigns.id, deal.campaignId))
-            .limit(1),
-          db
-            .select({
-              name: users.name,
-              organization: users.organization,
-            })
-            .from(users)
-            .where(eq(users.id, deal.creatorId))
-            .limit(1),
-          db
-            .select({
-              title: deliverables.title,
-              type: deliverables.type,
-              dueDate: deliverables.dueDate,
-              status: deliverables.status,
-            })
-            .from(deliverables)
-            .where(eq(deliverables.dealId, deal.id)),
-          db
-            .select({
-              grossAmount: payouts.grossAmount,
-              taxAmount: payouts.taxAmount,
-              netAmount: payouts.netAmount,
-              status: payouts.status,
-              paidAt: payouts.paidAt,
-              proofUrl: payouts.proofUrl,
-            })
-            .from(payouts)
-            .where(eq(payouts.dealId, deal.id))
-            .limit(1),
-        ]);
+      const {
+        campaign,
+        creator,
+        payout,
+        deliverables: dealDeliverables,
+      } = await loadDealContext(deal, true);
 
       const normalizedBaseUrl = options.baseUrl.replace(/\/$/, "");
       const verifyUrl = `${normalizedBaseUrl}/verify/${doc.verifyHash}`;

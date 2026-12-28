@@ -1,10 +1,7 @@
 import { createDocumentModule } from "@/modules/documents/document-module";
 import { db } from "@/server/db";
 
-export {
-  createDocumentModule,
-  issueDocumentInTx,
-} from "@/modules/documents/document-module";
+export { createDocumentModule } from "@/modules/documents/document-module";
 export type {
   DocumentActor,
   DocumentError,

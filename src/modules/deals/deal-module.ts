@@ -9,7 +9,7 @@ import {
   isDealTransitionDefined,
 } from "@/modules/deals/state-machine";
 import { canViewDeal } from "@/modules/deals/visibility";
-import { issueDocumentInTx } from "@/modules/documents";
+import { createDocumentModule } from "@/modules/documents";
 import {
   computeNextSequence,
   generateDealCode,
@@ -107,6 +107,7 @@ function buildMediaKitSnapshot(
 export function createDealModule(deps: DealModuleDeps): DealModule {
   const { db } = deps;
   const getNow = deps.now ?? (() => new Date());
+  const documentModule = createDocumentModule({ db, now: getNow });
 
   return {
     async createPitch(actor, input) {
@@ -426,7 +427,7 @@ export function createDealModule(deps: DealModuleDeps): DealModule {
             })
             .where(eq(campaigns.id, existing.campaignId));
 
-          const { document: createdDoc } = await issueDocumentInTx(tx, {
+          const { document: createdDoc } = await documentModule.issueInTx(tx, {
             dealId: existing.id,
             docType: "mou",
             metadata: {

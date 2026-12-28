@@ -16,6 +16,7 @@ export type {
   SaveMediaKitResult,
   SyncYouTubeResult,
   YouTubeStatsSource,
+  YouTubeSyncResult,
 } from "@/modules/media-kit/media-kit-module";
 export type {
   SyncYouTubeInput,

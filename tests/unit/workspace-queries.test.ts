@@ -281,5 +281,6 @@ describe("Workspace queries (in-memory SQLite)", () => {
 
     expect((await ws.getCreatorMediaKit(CREATOR))?.youtubeHandle).toBe("@rakatech");
     expect(await ws.getCreatorMediaKit(OTHER_CREATOR)).toBeNull();
+    expect(await ws.getCreatorMediaKit(BRAND_ADMIN)).toBeNull();
   });
 });
