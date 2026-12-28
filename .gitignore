@@ -46,3 +46,13 @@ local.db
 local.db-journal
 local.db-shm
 local.db-wal
+e2e.db
+e2e.db-journal
+e2e.db-shm
+e2e.db-wal
+
+# Playwright
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
