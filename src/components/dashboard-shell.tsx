@@ -34,7 +34,6 @@ function getRoleNav(
   activeDealHref: string | null | undefined,
   showDemoVerifyLink: boolean
 ): NavItem[] {
-  const creatorDealHref = activeDealHref ?? "/creator#deals";
   const demoVerifyItems: NavItem[] = showDemoVerifyLink
     ? [{ href: DEMO_VERIFY_PATH, label: "Verify MoU (QR)", icon: ShieldCheck }]
     : [];
@@ -43,7 +42,7 @@ function getRoleNav(
     creator: [
       { href: "/creator", label: "Creator Overview", icon: LayoutDashboard },
       {
-        href: creatorDealHref,
+        href: activeDealHref ?? "/creator#deals",
         label: activeDealHref ? "Active Deal Room" : "My Deals",
         icon: Handshake,
         matchPrefix: Boolean(activeDealHref),
@@ -53,30 +52,30 @@ function getRoleNav(
     campaign_manager: [
       { href: "/manager", label: "Review Queue", icon: CheckCircle2 },
       {
-        href: activeDealHref ?? "/deals/deal_1",
-        label: "Active Deal Room",
+        href: activeDealHref ?? "/manager#deals",
+        label: activeDealHref ? "Active Deal Room" : "All Deals",
         icon: Handshake,
-        matchPrefix: true,
+        matchPrefix: Boolean(activeDealHref),
       },
       ...demoVerifyItems,
     ],
     brand_admin: [
       { href: "/brand", label: "Brand Campaigns", icon: Briefcase },
       {
-        href: activeDealHref ?? "/deals/deal_1",
-        label: "Sample Deal Room",
+        href: activeDealHref ?? "/brand#deals",
+        label: activeDealHref ? "Active Deal Room" : "Deals & MoUs",
         icon: Handshake,
-        matchPrefix: true,
+        matchPrefix: Boolean(activeDealHref),
       },
       ...demoVerifyItems,
     ],
     finance: [
       { href: "/finance", label: "Payout & Invoices", icon: Wallet },
       {
-        href: activeDealHref ?? "/deals/deal_2",
-        label: "Ready Payout Deal",
+        href: activeDealHref ?? "/finance#payouts",
+        label: activeDealHref ? "Active Payout Deal" : "Payout Queue",
         icon: FileCheck2,
-        matchPrefix: true,
+        matchPrefix: Boolean(activeDealHref),
       },
       ...demoVerifyItems,
     ],

@@ -13,26 +13,9 @@ import {
 import { DealStatusBadge } from "@/components/status-badge";
 import { formatIDR } from "@/lib/format";
 import { getDealAttentionMeta } from "@/modules/creator/workspace";
-import type {
-  DealStatus,
-  DeliverableStatus,
-  PayoutStatus,
-} from "@/server/db/schema";
+import type { CreatorDealCardItem } from "@/modules/workspace/view-models";
 
-export interface CreatorDealCardItem {
-  id: string;
-  code: string;
-  title: string;
-  status: DealStatus;
-  pitchSummary: string;
-  returnReason: string | null;
-  agreedAmount: number;
-  campaignBrandName: string | null;
-  campaignTitle: string | null;
-  deliverables: Array<{ id: string; status: DeliverableStatus }>;
-  hasMoU: boolean;
-  payout: { status: PayoutStatus; netAmount: number } | null;
-}
+export type { CreatorDealCardItem };
 
 type DealFilter = "all" | "needs_action" | "active" | "draft" | "finance";
 
@@ -44,12 +27,10 @@ export function CreatorDealsList({ deals }: Props) {
   const [filter, setFilter] = useState<DealFilter>("all");
 
   const enrichedDeals = useMemo(() => {
-    return deals
-      .map((deal) => ({
-        deal,
-        meta: getDealAttentionMeta(deal),
-      }))
-      .sort((a, b) => a.meta.priorityRank - b.meta.priorityRank);
+    return deals.map((deal) => ({
+      deal,
+      meta: getDealAttentionMeta(deal),
+    }));
   }, [deals]);
 
   const counts = useMemo(() => {
