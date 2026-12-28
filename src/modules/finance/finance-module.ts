@@ -1,16 +1,13 @@
 import crypto from "crypto";
 import ExcelJS from "exceljs";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { buildCampaignBudgetData } from "@/modules/analytics/metrics";
 import {
   calculatePayout,
   canTransitionDeal,
 } from "@/modules/deals/state-machine";
 import { filterVisibleDeals } from "@/modules/deals/visibility";
-import {
-  generateDocumentNumber,
-  generateVerifyHash,
-} from "@/modules/documents/numbering";
+import { issueDocumentInTx } from "@/modules/documents";
 import { confirmPayoutSchema } from "@/modules/finance/schemas";
 import type { SessionUser } from "@/server/auth/session";
 import type { DealForgeDb } from "@/server/db";
@@ -108,61 +105,12 @@ export interface FinanceModule {
   ): Promise<ExportFinancialReportResult>;
 }
 
-type FinanceTx = Parameters<Parameters<DealForgeDb["transaction"]>[0]>[0];
-
 function fail(
   code: FinanceErrorCode,
   message: string,
   details?: Record<string, string[] | undefined>
 ): FinanceError {
   return details ? { ok: false, code, message, details } : { ok: false, code, message };
-}
-
-async function ensureInvoiceDocument(
-  tx: FinanceTx,
-  deal: DealRecord,
-  actor: FinanceActor,
-  calc: ReturnType<typeof calculatePayout>,
-  nowDate: Date,
-  nowIso: string
-): Promise<{ document: DocumentRecord; created: boolean }> {
-  const [existingInv] = await tx
-    .select()
-    .from(documents)
-    .where(and(eq(documents.dealId, deal.id), eq(documents.docType, "invoice")))
-    .limit(1);
-
-  if (existingInv) {
-    return { document: existingInv, created: false };
-  }
-
-  const [countRow] = await tx
-    .select({ count: sql<number>`count(*)` })
-    .from(documents)
-    .where(eq(documents.docType, "invoice"));
-  const nextSeq = Number(countRow?.count ?? 0) + 1;
-  const docNumber = generateDocumentNumber("invoice", nextSeq, nowDate);
-  const verifyHash = generateVerifyHash("invoice");
-
-  const [createdDoc] = await tx
-    .insert(documents)
-    .values({
-      id: `doc_${crypto.randomUUID().slice(0, 8)}`,
-      dealId: deal.id,
-      docType: "invoice",
-      docNumber,
-      verifyHash,
-      metadataJson: JSON.stringify({
-        issuedByFinance: actor.name,
-        grossAmount: calc.grossAmount,
-        taxAmount: calc.taxAmount,
-        netAmount: calc.netAmount,
-      }),
-      issuedAt: nowIso,
-    })
-    .returning();
-
-  return { document: createdDoc, created: true };
 }
 
 export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
@@ -200,7 +148,18 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
 
         const calc = calculatePayout(deal.agreedAmount);
         const { document: invoiceDoc, created: invoiceCreated } =
-          await ensureInvoiceDocument(tx, deal, actor, calc, nowDate, nowIso);
+          await issueDocumentInTx(tx, {
+            dealId: deal.id,
+            docType: "invoice",
+            idempotent: true,
+            issuedAt: nowDate,
+            metadata: {
+              issuedByFinance: actor.name,
+              grossAmount: calc.grossAmount,
+              taxAmount: calc.taxAmount,
+              netAmount: calc.netAmount,
+            },
+          });
 
         const [existingPayout] = await tx
           .select()
@@ -302,14 +261,18 @@ export function createFinanceModule(deps: FinanceModuleDeps): FinanceModule {
         }
 
         const calc = calculatePayout(deal.agreedAmount);
-        const { document: invoiceDoc } = await ensureInvoiceDocument(
-          tx,
-          deal,
-          actor,
-          calc,
-          nowDate,
-          nowIso
-        );
+        const { document: invoiceDoc } = await issueDocumentInTx(tx, {
+          dealId: deal.id,
+          docType: "invoice",
+          idempotent: true,
+          issuedAt: nowDate,
+          metadata: {
+            issuedByFinance: actor.name,
+            grossAmount: calc.grossAmount,
+            taxAmount: calc.taxAmount,
+            netAmount: calc.netAmount,
+          },
+        });
 
         const [existingPayout] = await tx
           .select()

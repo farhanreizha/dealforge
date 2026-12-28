@@ -16,6 +16,8 @@ Shared domain terms used across code, tests, and architecture reviews. When nami
 - **Revision Note**: A timestamped feedback item (`MM:SS` or `HH:MM:SS`) attached to a **Deliverable** while `in_review` or `revision_requested`, with an `isResolved` flag toggled by the assigned **Creator** or a reviewer.
 - **Payout**: The settlement record queued for **Finance** (`pending -> invoiced -> paid`) with gross amount, 2.5% PPh tax withholding, and net amount.
 - **Invoice**: A verifiable financial settlement document (`docType: "invoice"`) issued by **Finance** with a sequential `docNumber` (`INV/DF/YYYY/MM/NNNN`), public `verifyHash` (`df-inv-...`), and gross/PPh/net breakdown.
+- **Verifiable Document**: Either an **MoU** or an **Invoice** persisted in `documents` with a sequential `docNumber`, cryptographic `verifyHash`, QR-embedded PDF rendering, and live lookup in the **Public Verification Registry**.
+- **Public Verification Registry**: The unauthenticated `/verify/[hash]` lookup resolving a **Verifiable Document**'s parties, status, and financial summary without exposing private fields (`proofUrl`, user credentials, or internal notes).
 - **Payout Settlement**: The **Finance** action confirming transfer proof (`proofUrl`), ensuring an **Invoice** exists, marking the **Payout** and **Deal** as `paid`, and writing `PAYOUT_CONFIRMED`.
 - **Financial Ledger Export**: A two-sheet Excel (`.xlsx`) workbook generated for **Finance** or **Brand Admin** containing the Deals & Payouts Ledger (visible deals only) and Campaign Budget Utilization.
 
